@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
+
+// La clave de publicación vive fuera del repositorio. Sin ella, el APK de release sale sin firmar.
+val signingFile = providers.environmentVariable("MIDEY_SIGNING_FILE")
+    .orElse(providers.systemProperty("user.home").map { "$it/Android/claves/midey.properties" })
+    .map { File(it) }
+val signing = providers.fileContents(layout.file(signingFile)).asText.orNull
+    ?.let { text -> Properties().apply { load(text.reader()) } }
 
 android {
     namespace = "com.midey.app"
@@ -16,12 +25,22 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("storePassword")
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
             }
