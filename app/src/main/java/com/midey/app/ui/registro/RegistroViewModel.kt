@@ -1,0 +1,201 @@
+package com.midey.app.ui.registro
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.midey.app.data.Entry
+import com.midey.app.data.EntryWithShift
+import com.midey.app.data.MideyDao
+import com.midey.app.data.Shift
+import com.midey.app.domain.Money
+import com.midey.app.domain.MonthSummary
+import com.midey.app.domain.suggestedDay
+import com.midey.app.ui.longLabel
+import com.midey.app.ui.weekday
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+
+/** Lo que el usuario está mirando. */
+data class Focus(val month: YearMonth, val day: LocalDate, val today: LocalDate)
+
+data class RegistroState(
+    val focus: Focus,
+    val shifts: List<Shift>,
+    val byDay: Map<LocalDate, List<EntryWithShift>>,
+    val summary: MonthSummary,
+) {
+    val dayEntries: List<EntryWithShift> get() = byDay[focus.day].orEmpty()
+}
+
+enum class CashResult(val label: String) { Even("Cuadró"), Short("Faltante"), Over("Excedente") }
+
+/** Formulario de un turno trabajado. Vive en el ViewModel para sobrevivir a los giros de pantalla. */
+data class EntryDraft(
+    val date: LocalDate,
+    val options: List<Shift>,
+    val shift: Shift,
+    val original: Entry? = null,
+    val cash: CashResult = CashResult.Even,
+    val amount: String = "",
+    val isExtra: Boolean = false,
+    val isHoliday: Boolean = false,
+    val amountError: Boolean = false,
+) {
+    /** El horario solo cambia si se elige otro turno. */
+    val time get() = original?.takeIf { it.shiftId == shift.id }?.time ?: shift.time
+}
+
+data class UndoMessage(val text: String, val undo: suspend () -> Unit)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
+    private val focus = MutableStateFlow<Focus?>(null)
+
+    private val _draft = MutableStateFlow<EntryDraft?>(null)
+    val draft: StateFlow<EntryDraft?> = _draft.asStateFlow()
+
+    private val _messages = Channel<UndoMessage>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    val state: StateFlow<RegistroState?> = focus.filterNotNull().flatMapLatest { focus ->
+        combine(
+            dao.shifts(),
+            dao.entries(focus.month.atDay(1).toEpochDay(), focus.month.atEndOfMonth().toEpochDay()),
+            dao.firstLoggedDay().map { it?.let(LocalDate::ofEpochDay) },
+        ) { shifts, entries, firstDay ->
+            RegistroState(
+                focus = focus,
+                shifts = shifts,
+                byDay = entries.groupBy { it.entry.date },
+                summary = MonthSummary.of(focus.month, entries, focus.today, firstDay),
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Al abrir la app, o al volver a ella otro día, se muestra el día que toca registrar. */
+    fun onResume(now: LocalDateTime = LocalDateTime.now()) {
+        val today = now.toLocalDate()
+        if (focus.value?.today == today) return
+        viewModelScope.launch {
+            val nights = dao.shifts().first().filterNot { it.archived }.map { it.time }
+            val day = suggestedDay(now, nights, dao.countOn(today.minusDays(1).toEpochDay()) > 0)
+            focus.value = Focus(YearMonth.from(day), day, today)
+        }
+    }
+
+    fun changeMonth(delta: Long) = focus.update { current ->
+        current?.let {
+            val month = it.month.plusMonths(delta)
+            val day = if (month == YearMonth.from(it.today)) it.today else month.atDay(1)
+            it.copy(month = month, day = day)
+        }
+    }
+
+    fun select(day: LocalDate) = focus.update { it?.copy(month = YearMonth.from(day), day = day) }
+
+    fun startEntry(shift: Shift) {
+        val current = state.value ?: return
+        _draft.value = EntryDraft(
+            date = current.focus.day,
+            options = current.availableShifts(),
+            shift = shift,
+            // Si el día ya tiene un turno feriado, el segundo turno también lo es.
+            isHoliday = current.dayEntries.any { it.entry.isHoliday },
+        )
+    }
+
+    fun editEntry(entry: EntryWithShift) {
+        val current = state.value ?: return
+        val shift = current.shifts.find { it.id == entry.entry.shiftId } ?: return
+        val cents = entry.entry.cashCents
+        _draft.value = EntryDraft(
+            date = entry.entry.date,
+            options = (current.availableShifts() + shift).distinctBy { it.id }.sortedBy { it.startMinute },
+            shift = shift,
+            original = entry.entry,
+            cash = when {
+                cents < 0 -> CashResult.Short
+                cents > 0 -> CashResult.Over
+                else -> CashResult.Even
+            },
+            amount = if (cents == 0L) "" else Money.toInput(cents),
+            isExtra = entry.entry.isExtra,
+            isHoliday = entry.entry.isHoliday,
+        )
+    }
+
+    fun updateDraft(change: (EntryDraft) -> EntryDraft) = _draft.update { it?.let(change) }
+
+    fun closeDraft() {
+        _draft.value = null
+    }
+
+    fun saveDraft() {
+        val draft = _draft.value ?: return
+        val cents = when (draft.cash) {
+            CashResult.Even -> 0L
+            else -> Money.parseCents(draft.amount)?.takeIf { it > 0 }
+        }
+        if (cents == null) {
+            _draft.value = draft.copy(amountError = true)
+            return
+        }
+        _draft.value = null
+        viewModelScope.launch {
+            dao.saveWorked(
+                Entry(
+                    id = draft.original?.id ?: 0,
+                    epochDay = draft.date.toEpochDay(),
+                    shiftId = draft.shift.id,
+                    startMinute = draft.time.startMinute,
+                    endMinute = draft.time.endMinute,
+                    cashCents = if (draft.cash == CashResult.Short) -cents else cents,
+                    isExtra = draft.isExtra,
+                    isHoliday = draft.isHoliday,
+                ),
+            )
+        }
+    }
+
+    fun markDayOff() {
+        val day = focus.value?.day ?: return
+        viewModelScope.launch {
+            val id = dao.markDayOff(day.toEpochDay()) ?: return@launch
+            _messages.send(UndoMessage("${day.weekday().replaceFirstChar(Char::uppercase)} ${day.dayOfMonth}: no trabajado") { dao.deleteEntry(id) })
+        }
+    }
+
+    fun delete(entry: Entry) {
+        _draft.value = null
+        viewModelScope.launch {
+            dao.deleteEntry(entry.id)
+            _messages.send(
+                UndoMessage("Registro del ${entry.date.longLabel()} eliminado") {
+                    // Si entretanto el día se volvió a registrar, no se duplica un día no trabajado.
+                    if (entry.worked) dao.saveWorked(entry) else dao.markDayOff(entry.epochDay)
+                },
+            )
+        }
+    }
+}
+
+/** Turnos vigentes que aún no se registraron en el día elegido. */
+fun RegistroState.availableShifts(): List<Shift> {
+    val used = dayEntries.mapNotNull { it.entry.shiftId }
+    return shifts.filter { !it.archived && it.id !in used }
+}

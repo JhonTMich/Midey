@@ -1,0 +1,157 @@
+package com.midey.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midey.app.data.SettingsStore
+import com.midey.app.ui.ajustes.AjustesScreen
+import com.midey.app.ui.registro.EntrySheet
+import com.midey.app.ui.registro.RegistroScreen
+import com.midey.app.ui.registro.RegistroViewModel
+import com.midey.app.ui.resumen.ResumenScreen
+import com.midey.app.ui.theme.MideyColors
+import com.midey.app.ui.turnos.NewShiftButton
+import com.midey.app.ui.turnos.ShiftSheet
+import com.midey.app.ui.turnos.TurnosScreen
+import com.midey.app.ui.turnos.TurnosViewModel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.merge
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    Registro("Registro", Icons.Rounded.CalendarMonth),
+    Resumen("Resumen", Icons.Rounded.Payments),
+    Turnos("Turnos", Icons.Rounded.Schedule),
+    Ajustes("Configuración", Icons.Rounded.Settings),
+}
+
+@Composable
+fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: SettingsStore, dark: Boolean) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Registro) }
+    val snackbar = remember { SnackbarHostState() }
+    val labelSize = MaterialTheme.typography.labelMedium.fontSize
+    val colorCount = MideyColors.shifts.size
+
+    BackHandler(enabled = tab != Tab.Registro) { tab = Tab.Registro }
+    LifecycleResumeEffect(registro) {
+        registro.onResume()
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(registro, turnos) {
+        merge(registro.messages, turnos.messages).collectLatest { message ->
+            val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) message.undo()
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 600.dp
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(snackbar) },
+            // En la ranura del Scaffold, el aviso de "Deshacer" sale encima del botón y no sobre él.
+            floatingActionButton = { if (tab == Tab.Turnos) NewShiftButton(turnos) },
+            bottomBar = {
+                if (!wide) NavigationBar {
+                    Tab.entries.forEach {
+                        NavigationBarItem(
+                            selected = tab == it,
+                            onClick = { tab = it },
+                            icon = { Icon(it.icon, null) },
+                            label = { Text(
+                                    it.label,
+                                    // Con letra grande, el texto más largo se ajusta en vez de cortarse.
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelSize),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                ) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                if (wide) NavigationRail(windowInsets = WindowInsets(0)) {
+                    Tab.entries.forEach {
+                        NavigationRailItem(
+                            selected = tab == it,
+                            onClick = { tab = it },
+                            icon = { Icon(it.icon, null) },
+                            label = { Text(it.label) },
+                        )
+                    }
+                }
+                Crossfade(tab, Modifier.weight(1f), label = "pestaña") { current ->
+                    val state by registro.state.collectAsStateWithLifecycle()
+                    val shifts by turnos.shifts.collectAsStateWithLifecycle()
+                    val currency by settings.settings.collectAsStateWithLifecycle()
+                    Box(Modifier.fillMaxSize()) {
+                        when (current) {
+                            Tab.Registro -> state?.let {
+                                RegistroScreen(
+                                    state = it,
+                                    viewModel = registro,
+                                    onOpenSummary = { tab = Tab.Resumen },
+                                    onCreateShift = {
+                                        tab = Tab.Turnos
+                                        turnos.create(colorCount)
+                                    },
+                                )
+                            }
+                            Tab.Resumen -> state?.let {
+                                ResumenScreen(it, registro::changeMonth) { day ->
+                                    registro.select(day)
+                                    tab = Tab.Registro
+                                }
+                            }
+                            Tab.Turnos -> shifts?.let { TurnosScreen(it, turnos) }
+                            Tab.Ajustes -> AjustesScreen(settings, dark, currency.currency)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val entryDraft by registro.draft.collectAsStateWithLifecycle()
+    entryDraft?.let { EntrySheet(it, registro) }
+    val shiftDraft by turnos.draft.collectAsStateWithLifecycle()
+    shiftDraft?.let { ShiftSheet(it, turnos) }
+}
