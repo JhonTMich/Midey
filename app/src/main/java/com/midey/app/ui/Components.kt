@@ -35,7 +35,7 @@ import java.time.YearMonth
 /** Formato de hora del teléfono (12 o 24 horas). */
 val LocalIs24Hour = staticCompositionLocalOf { false }
 
-/** Símbolo de moneda elegido en Ajustes. */
+/** Símbolo de moneda elegido en Configuración. */
 val LocalCurrency = staticCompositionLocalOf { "S/" }
 
 @Composable

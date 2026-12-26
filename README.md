@@ -10,7 +10,7 @@ App Android para trabajadores de caja: qué días trabajaste, en qué turno y cu
 - **Extra y feriado:** se marcan por turno y pueden combinarse.
 - **Resumen:** faltante acumulado del mes, movimientos de caja, días y horas.
 - **Turnos:** crea los tuyos con nombre, horario y color. Cambiarlos o eliminarlos no altera los días ya registrados.
-- **Ajustes:** modo oscuro y moneda.
+- **Configuración:** modo oscuro y moneda.
 
 Funciona sin cuenta y sin internet.
 

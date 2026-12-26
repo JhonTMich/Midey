@@ -36,7 +36,7 @@ fun AjustesScreen(store: SettingsStore, dark: Boolean, currency: String) {
         Column(
             Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
-            ScreenTitle("Ajustes")
+            ScreenTitle("Configuración")
             Panel {
                 SwitchRow("Modo oscuro", dark, Modifier.padding(horizontal = 16.dp), store::setDarkTheme)
             }
