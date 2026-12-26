@@ -1,0 +1,56 @@
+package com.midey.app.domain
+
+import com.midey.app.data.Entry
+import com.midey.app.data.EntryWithShift
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
+
+class MonthSummaryTest {
+    private val month = YearMonth.of(2026, 12)
+    private val today: LocalDate = month.atDay(6)
+
+    private fun worked(day: Int, cash: Long = 0, shift: Long = 1, extra: Boolean = false, holiday: Boolean = false) =
+        EntryWithShift(
+            Entry(
+                epochDay = month.atDay(day).toEpochDay(), shiftId = shift, startMinute = 420,
+                endMinute = 1140, cashCents = cash, isExtra = extra, isHoliday = holiday,
+            ),
+            "Turno $shift", 0,
+        )
+
+    private fun off(day: Int) = EntryWithShift(Entry(epochDay = month.atDay(day).toEpochDay(), shiftId = null), null, null)
+
+    private fun summary(vararg entries: EntryWithShift, first: LocalDate? = month.atDay(1)) =
+        MonthSummary.of(month, entries.toList(), today, first)
+
+    @Test
+    fun `el excedente no descuenta el faltante`() {
+        val result = summary(worked(1, -2000), worked(2, 5000), worked(3, -1550))
+        assertEquals(3550L, result.shortageCents)
+        assertEquals(5000L, result.surplusCents)
+    }
+
+    @Test
+    fun `un doble turno cuenta como un solo dia`() {
+        val result = summary(worked(1, holiday = true), worked(1, shift = 2, extra = true, holiday = true), off(2))
+        assertEquals(1, result.workedDays)
+        assertEquals(2, result.workedShifts)
+        assertEquals(1, result.extraShifts)
+        assertEquals(1, result.holidayDays)
+        assertEquals(1, result.daysOff)
+        assertEquals(24 * 60, result.workedMinutes)
+    }
+
+    @Test
+    fun `solo quedan pendientes los dias pasados sin registro`() {
+        assertEquals(listOf(3, 5), summary(worked(1), off(2), worked(4)).pendingDays.map { it.dayOfMonth })
+    }
+
+    @Test
+    fun `los dias previos al primer registro no son pendientes`() {
+        assertEquals(listOf(5), summary(worked(4), first = month.atDay(4)).pendingDays.map { it.dayOfMonth })
+        assertEquals(emptyList<LocalDate>(), summary(first = null).pendingDays)
+    }
+}
