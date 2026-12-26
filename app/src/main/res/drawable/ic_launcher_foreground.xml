@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un cuadro de turnos: dias, noches y un descanso. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M35,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M51,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#8C9BFF"
+        android:pathData="M67,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#8C9BFF"
+        android:pathData="M35,47h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#E4E9F7"
+        android:pathData="M50,52.5h8a1.5,1.5 0 0 1 0,3h-8a1.5,1.5 0 0 1 0,-3z" />
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M67,47h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M35,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#8C9BFF"
+        android:pathData="M51,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#8C9BFF"
+        android:pathData="M67,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+</vector>
