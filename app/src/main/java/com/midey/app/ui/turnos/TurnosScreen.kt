@@ -66,7 +66,6 @@ import com.midey.app.ui.timeLabel
 
 @Composable
 fun TurnosScreen(shifts: List<Shift>, viewModel: TurnosViewModel) {
-    val colorCount = MideyColors.shifts.size
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState())
@@ -90,16 +89,20 @@ fun TurnosScreen(shifts: List<Shift>, viewModel: TurnosViewModel) {
                 shifts.forEach { ShiftRow(it) { viewModel.edit(it) } }
             }
         }
-        ExtendedFloatingActionButton(
-            text = { Text("Nuevo turno") },
-            // El componente oculta su texto a los lectores de pantalla: el nombre lo da el icono.
-            icon = { Icon(Icons.Rounded.Add, "Nuevo turno") },
-            onClick = { viewModel.create(colorCount) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        )
     }
+}
+
+@Composable
+fun NewShiftButton(viewModel: TurnosViewModel) {
+    val colorCount = MideyColors.shifts.size
+    ExtendedFloatingActionButton(
+        text = { Text("Nuevo turno") },
+        // El componente oculta su texto a los lectores de pantalla: el nombre lo da el icono.
+        icon = { Icon(Icons.Rounded.Add, "Nuevo turno") },
+        onClick = { viewModel.create(colorCount) },
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    )
 }
 
 @Composable

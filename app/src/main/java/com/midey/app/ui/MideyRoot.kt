@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -35,8 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midey.app.data.SettingsStore
@@ -46,6 +48,7 @@ import com.midey.app.ui.registro.RegistroScreen
 import com.midey.app.ui.registro.RegistroViewModel
 import com.midey.app.ui.resumen.ResumenScreen
 import com.midey.app.ui.theme.MideyColors
+import com.midey.app.ui.turnos.NewShiftButton
 import com.midey.app.ui.turnos.ShiftSheet
 import com.midey.app.ui.turnos.TurnosScreen
 import com.midey.app.ui.turnos.TurnosViewModel
@@ -56,13 +59,14 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     Registro("Registro", Icons.Rounded.CalendarMonth),
     Resumen("Resumen", Icons.Rounded.Payments),
     Turnos("Turnos", Icons.Rounded.Schedule),
-    Ajustes("Ajustes", Icons.Rounded.Settings),
+    Ajustes("Configuración", Icons.Rounded.Settings),
 }
 
 @Composable
 fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: SettingsStore, dark: Boolean) {
     var tab by rememberSaveable { mutableStateOf(Tab.Registro) }
     val snackbar = remember { SnackbarHostState() }
+    val labelSize = MaterialTheme.typography.labelMedium.fontSize
     val colorCount = MideyColors.shifts.size
 
     BackHandler(enabled = tab != Tab.Registro) { tab = Tab.Registro }
@@ -82,6 +86,8 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbar) },
+            // En la ranura del Scaffold, el aviso de "Deshacer" sale encima del botón y no sobre él.
+            floatingActionButton = { if (tab == Tab.Turnos) NewShiftButton(turnos) },
             bottomBar = {
                 if (!wide) NavigationBar {
                     Tab.entries.forEach {
@@ -89,7 +95,13 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
                             selected = tab == it,
                             onClick = { tab = it },
                             icon = { Icon(it.icon, null) },
-                            label = { Text(it.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                            label = { Text(
+                                    it.label,
+                                    // Con letra grande, el texto más largo se ajusta en vez de cortarse.
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = labelSize),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                ) },
                         )
                     }
                 }
