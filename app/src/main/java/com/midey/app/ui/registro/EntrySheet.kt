@@ -1,0 +1,170 @@
+package com.midey.app.ui.registro
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.midey.app.ui.LocalCurrency
+import com.midey.app.ui.LocalIs24Hour
+import com.midey.app.ui.ShiftBlock
+import com.midey.app.ui.capitalized
+import com.midey.app.ui.label
+import com.midey.app.ui.longLabel
+import com.midey.app.ui.weekday
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EntrySheet(draft: EntryDraft, viewModel: RegistroViewModel) {
+    val colors = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = viewModel::closeDraft,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ShiftBlock(draft.shift.name, draft.shift.colorIndex, size = 48.dp)
+                Column {
+                    Text(
+                        draft.date.longLabel().capitalized(),
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        "${draft.shift.name}, ${draft.time.label(LocalIs24Hour.current)}",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (draft.time.crossesMidnight) {
+                Text(
+                    "Termina el ${draft.date.plusDays(1).weekday()}, pero cuenta para el ${draft.date.weekday()}.",
+                    Modifier.padding(top = 12.dp),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (draft.options.size > 1) {
+                FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+                    draft.options.forEach { shift ->
+                        FilterChip(
+                            selected = shift.id == draft.shift.id,
+                            onClick = { viewModel.updateDraft { it.copy(shift = shift) } },
+                            label = { Text(shift.name) },
+                        )
+                    }
+                }
+            }
+
+            Text(
+                "Cierre de caja",
+                Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                CashResult.entries.forEachIndexed { index, result ->
+                    SegmentedButton(
+                        selected = draft.cash == result,
+                        onClick = { viewModel.updateDraft { it.copy(cash = result, amountError = false) } },
+                        shape = SegmentedButtonDefaults.itemShape(index, CashResult.entries.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = colors.primary,
+                            activeContentColor = colors.onPrimary,
+                        ),
+                        icon = {},
+                        label = { Text(result.label, maxLines = 1) },
+                    )
+                }
+            }
+            AnimatedVisibility(draft.cash != CashResult.Even) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (draft.amount.isEmpty()) focus.requestFocus() }
+                OutlinedTextField(
+                    value = draft.amount,
+                    onValueChange = { text -> viewModel.updateDraft { it.copy(amount = text, amountError = false) } },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
+                    label = { Text(if (draft.cash == CashResult.Over) "¿Cuánto sobró?" else "¿Cuánto faltó?") },
+                    prefix = { Text("${LocalCurrency.current} ") },
+                    placeholder = { Text("0.00") },
+                    textStyle = MaterialTheme.typography.titleLarge,
+                    isError = draft.amountError,
+                    supportingText = if (draft.amountError) {
+                        { Text("Escribe un monto mayor que 0, por ejemplo 12.50.") }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.saveDraft() }),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                )
+            }
+
+            Column(Modifier.padding(top = 12.dp)) {
+                SwitchRow("Turno extra", draft.isExtra) { on -> viewModel.updateDraft { it.copy(isExtra = on) } }
+                SwitchRow("Feriado", draft.isHoliday) { on -> viewModel.updateDraft { it.copy(isHoliday = on) } }
+            }
+
+            Button(
+                viewModel::saveDraft,
+                Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
+            ) { Text(if (draft.original == null) "Guardar turno" else "Guardar cambios") }
+            draft.original?.let { original ->
+                TextButton(
+                    { viewModel.delete(original) },
+                    Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
+                ) { Text("Eliminar registro", color = colors.error) }
+            }
+        }
+    }
+}
+
+@Composable
+fun SwitchRow(label: String, checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked, onCheckedChange = null)
+    }
+}
