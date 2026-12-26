@@ -24,6 +24,10 @@ Necesitas Android Studio con el SDK de Android 37.1. Abre la carpeta y ejecuta l
 ./gradlew connectedDebugAndroidTest # base de datos, con un dispositivo conectado
 ```
 
+## Publicar una versión
+
+`./gradlew assembleRelease` firma el APK con la clave descrita en `~/Android/claves/midey.properties` (`storeFile`, `storePassword` y `keyAlias`), o en el archivo que indique `MIDEY_SIGNING_FILE`. Todas las versiones deben usar la misma clave. Sube `versionCode` en cada una.
+
 ## Código
 
 Kotlin, Jetpack Compose (Material 3) y Room, en `app/src/main/java/com/midey/app`:
