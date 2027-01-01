@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.midey.app.ui.theme.MideyColors
-import java.time.YearMonth
 
 /** Formato de hora del teléfono (12 o 24 horas). */
 val LocalIs24Hour = staticCompositionLocalOf { false }
@@ -42,23 +36,6 @@ val LocalCurrency = staticCompositionLocalOf { "S/" }
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-    }
-}
-
-@Composable
-fun MonthHeader(month: YearMonth, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            month.label(),
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        IconButton(onClick = { onChange(-1) }) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Mes anterior")
-        }
-        IconButton(onClick = { onChange(1) }) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Mes siguiente")
-        }
     }
 }
 

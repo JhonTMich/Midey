@@ -136,7 +136,7 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
                                 )
                             }
                             Tab.Resumen -> state?.let {
-                                ResumenScreen(it, registro::changeMonth) { day ->
+                                ResumenScreen(it, registro::showMonth) { day ->
                                     registro.select(day)
                                     tab = Tab.Registro
                                 }

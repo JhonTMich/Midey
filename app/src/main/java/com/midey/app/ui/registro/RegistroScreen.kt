@@ -1,14 +1,29 @@
 package com.midey.app.ui.registro
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +31,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -26,20 +44,27 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
 import com.midey.app.data.Shift
 import com.midey.app.domain.Money
@@ -55,6 +80,9 @@ import com.midey.app.ui.count
 import com.midey.app.ui.label
 import com.midey.app.ui.longLabel
 import com.midey.app.ui.weekday
+import java.time.YearMonth
+import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegistroScreen(
@@ -64,15 +92,16 @@ fun RegistroScreen(
     onCreateShift: () -> Unit,
 ) {
     val calendar: @Composable () -> Unit = {
-        MonthHeader(state.focus.month, viewModel::changeMonth)
-        CashLine(state, onOpenSummary)
+        MonthHeader(state.focus.month, YearMonth.from(state.focus.today), viewModel::showMonth)
         Spacer(Modifier.height(12.dp))
-        RosterCalendar(state, viewModel::select)
+        CashCards(state, onOpenSummary)
+        Spacer(Modifier.height(20.dp))
+        Panel {
+            SwipeableCalendar(state, viewModel)
+            PendingHint(state, viewModel)
+        }
     }
-    val day: @Composable () -> Unit = {
-        DayPanel(state, viewModel, onCreateShift)
-        PendingHint(state, viewModel)
-    }
+    val day: @Composable () -> Unit = { DayPanel(state, viewModel, onCreateShift) }
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 720.dp) {
@@ -86,7 +115,7 @@ fun RegistroScreen(
                     .padding(horizontal = 16.dp),
             ) {
                 calendar()
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(20.dp))
                 day()
                 Spacer(Modifier.height(24.dp))
             }
@@ -94,32 +123,84 @@ fun RegistroScreen(
     }
 }
 
-/** La cuenta del mes, siempre a la vista. Abre el resumen. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Deslizar a los lados cambia de mes, igual que las flechas. */
 @Composable
-private fun CashLine(state: RegistroState, onClick: () -> Unit) {
+private fun SwipeableCalendar(state: RegistroState, viewModel: RegistroViewModel) {
+    val scope = rememberCoroutineScope()
+    val drag = remember { Animatable(0f) }
+    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val month by rememberUpdatedState(state.focus.month)
+    AnimatedContent(
+        targetState = state,
+        modifier = Modifier
+            .draggable(
+                orientation = Orientation.Horizontal,
+                state = rememberDraggableState { delta -> scope.launch { drag.snapTo(drag.value + delta) } },
+                onDragStopped = { velocity ->
+                    val distance = drag.value
+                    if (abs(distance) > threshold || (abs(velocity) > 1_000f && distance * velocity > 0)) {
+                        viewModel.showMonth(month.plusMonths(if (distance < 0) 1 else -1))
+                    }
+                    drag.animateTo(0f)
+                },
+            )
+            .graphicsLayer { translationX = drag.value * 0.5f },
+        transitionSpec = {
+            val side = if (targetState.focus.month > initialState.focus.month) 1 else -1
+            (slideInHorizontally(tween(260)) { side * it / 4 } + fadeIn(tween(200))) togetherWith
+                (slideOutHorizontally(tween(200)) { -side * it / 4 } + fadeOut(tween(120)))
+        },
+        contentKey = { it.focus.month },
+        label = "mes",
+    ) { RosterCalendar(it, viewModel::select, Modifier.padding(horizontal = 10.dp, vertical = 14.dp)) }
+}
+
+/** La cuenta del mes, siempre a la vista. Faltante y excedente van separados porque no se compensan. */
+@Composable
+private fun CashCards(state: RegistroState, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val currency = LocalCurrency.current
-    val shortage = state.summary.shortageCents
+    val (shortage, surplus) = state.summary.run { shortageCents to surplusCents }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+        CashCard(
+            "Faltante", shortage, onClick,
+            container = if (shortage > 0) colors.errorContainer else colors.surfaceContainerLow,
+            content = if (shortage > 0) colors.onErrorContainer else colors.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        CashCard(
+            "Excedente", surplus, onClick,
+            container = if (surplus > 0) colors.tertiaryContainer else colors.surfaceContainerLow,
+            content = if (surplus > 0) colors.onTertiaryContainer else colors.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun CashCard(
+    label: String,
+    cents: Long,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = if (shortage > 0) colors.errorContainer else colors.surfaceContainerLow,
-        contentColor = if (shortage > 0) colors.onErrorContainer else colors.onSurface,
+        modifier = modifier.fillMaxHeight().semantics { onClick("Ver el resumen", null) },
+        shape = MaterialTheme.shapes.large,
+        color = container,
+        contentColor = content,
     ) {
-        FlowRow(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            val style = MaterialTheme.typography.titleLarge
             Text(
-                "Faltante ${Money.format(shortage, currency)}",
-                Modifier.padding(end = 16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                "Excedente ${Money.format(state.summary.surplusCents, currency)}",
-                Modifier.align(Alignment.CenterVertically),
-                style = MaterialTheme.typography.bodyMedium,
+                Money.format(cents, LocalCurrency.current),
+                style = style,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
@@ -152,19 +233,34 @@ private fun DayPanel(state: RegistroState, viewModel: RegistroViewModel, onCreat
                 Hint(if (day == today) "¿Qué turno te toca hoy?" else "¿Qué turno trabajaste?")
                 val shifts = state.availableShifts()
                 shifts.forEach { ShiftOption(it) { viewModel.startEntry(it) } }
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-                    Arrangement.spacedBy(8.dp),
-                ) {
-                    if (shifts.isEmpty()) {
-                        Button(onCreateShift, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Crear turno") }
-                    }
-                    OutlinedButton(viewModel::markDayOff, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text("No trabajé")
+                if (shifts.isEmpty()) {
+                    Button(onCreateShift, Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp)) {
+                        Text("Crear turno")
                     }
                 }
+                DayOffOption(viewModel::markDayOff)
+                Spacer(Modifier.height(8.dp))
             }
         }
+    }
+}
+
+/** Misma forma que los turnos: no trabajar es una respuesta más a la misma pregunta. */
+@Composable
+private fun DayOffOption(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Registrar", onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(colors.surfaceContainerHighest, MaterialTheme.shapes.small),
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.size(12.dp, 2.dp).background(colors.onSurfaceVariant, CircleShape)) }
+        Text("No trabajé", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Icon(Icons.Rounded.Add, null, tint = colors.onSurfaceVariant)
     }
 }
 
@@ -286,9 +382,15 @@ private fun PendingHint(state: RegistroState, viewModel: RegistroViewModel) {
     val pending = state.summary.pendingDays.filter { it != state.focus.day }
     if (pending.isEmpty()) return
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp, start = 16.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // La misma marca que llevan esos días en el calendario.
+        Box(
+            Modifier.size(14.dp)
+                .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp)),
+        )
         Text(
             count(pending.size, "día sin registrar", "días sin registrar"),
             Modifier.weight(1f),

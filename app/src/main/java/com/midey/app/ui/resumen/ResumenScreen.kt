@@ -35,7 +35,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-fun ResumenScreen(state: RegistroState, onMonthChange: (Long) -> Unit, onOpenDay: (LocalDate) -> Unit) {
+fun ResumenScreen(state: RegistroState, onMonthChange: (YearMonth) -> Unit, onOpenDay: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val currency = LocalCurrency.current
     val summary = state.summary
@@ -45,7 +45,7 @@ fun ResumenScreen(state: RegistroState, onMonthChange: (Long) -> Unit, onOpenDay
         Column(
             Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
-            MonthHeader(state.focus.month, onMonthChange)
+            MonthHeader(state.focus.month, YearMonth.from(state.focus.today), onMonthChange)
 
             Text(
                 if (state.focus.month == YearMonth.from(state.focus.today)) "Faltante acumulado" else "Faltante del mes",

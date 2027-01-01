@@ -98,12 +98,8 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
         }
     }
 
-    fun changeMonth(delta: Long) = focus.update { current ->
-        current?.let {
-            val month = it.month.plusMonths(delta)
-            val day = if (month == YearMonth.from(it.today)) it.today else month.atDay(1)
-            it.copy(month = month, day = day)
-        }
+    fun showMonth(month: YearMonth) = focus.update { current ->
+        current?.let { it.copy(month = month, day = if (month == YearMonth.from(it.today)) it.today else month.atDay(1)) }
     }
 
     fun select(day: LocalDate) = focus.update { it?.copy(month = YearMonth.from(day), day = day) }
