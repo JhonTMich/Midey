@@ -21,7 +21,7 @@ val Currencies = listOf(
 )
 
 data class Settings(
-    /** null mientras el usuario no haya elegido: se sigue el tema del sistema. */
+    /** null: se sigue el tema del sistema. */
     val darkTheme: Boolean?,
     val currency: String,
 )
@@ -38,13 +38,18 @@ class SettingsStore(private val context: Context) {
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
-    fun setDarkTheme(dark: Boolean) {
-        prefs.edit().putBoolean(DARK, dark).apply()
+    /** null vuelve a seguir el tema del sistema. */
+    fun setDarkTheme(dark: Boolean?) {
+        prefs.edit().apply { if (dark == null) remove(DARK) else putBoolean(DARK, dark) }.apply()
         _settings.update { it.copy(darkTheme = dark) }
         // Así la pantalla de arranque del sistema también respeta el tema elegido.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
-                if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO,
+                when (dark) {
+                    true -> UiModeManager.MODE_NIGHT_YES
+                    false -> UiModeManager.MODE_NIGHT_NO
+                    null -> UiModeManager.MODE_NIGHT_AUTO
+                },
             )
         }
     }

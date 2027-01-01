@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                     LocalIs24Hour provides DateFormat.is24HourFormat(this),
                     LocalCurrency provides settings.currency,
                 ) {
-                    MideyRoot(viewModel(factory = factory), viewModel(factory = factory), app.settings, dark)
+                    MideyRoot(viewModel(factory = factory), viewModel(factory = factory), app.settings)
                 }
             }
         }
