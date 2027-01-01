@@ -51,18 +51,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.midey.app.Recordatorios
+import com.midey.app.data.CloudAccount
+import com.midey.app.data.CloudState
 import com.midey.app.data.Currencies
 import com.midey.app.data.Settings
 import com.midey.app.data.SettingsStore
 import com.midey.app.ui.Panel
 import com.midey.app.ui.ScreenTitle
 import com.midey.app.ui.contentWidth
+import com.midey.app.ui.cuenta.AccountPanel
 import com.midey.app.ui.registro.SwitchRow
 
 private val Themes = listOf<Pair<Boolean?, String>>(false to "Claro", true to "Oscuro", null to "Sistema")
 
 @Composable
-fun AjustesScreen(store: SettingsStore, settings: Settings) {
+fun AjustesScreen(store: SettingsStore, settings: Settings, account: CloudAccount?, cloud: CloudState?) {
     val colors = MaterialTheme.colorScheme
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
 
@@ -71,6 +74,10 @@ fun AjustesScreen(store: SettingsStore, settings: Settings) {
             Modifier.contentWidth().fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
             ScreenTitle("Configuración")
+            if (account != null && cloud != null) {
+                AccountPanel(account, cloud)
+                Spacer(Modifier.height(16.dp))
+            }
             Panel {
                 Column(Modifier.padding(16.dp)) {
                     Text("Tema", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
