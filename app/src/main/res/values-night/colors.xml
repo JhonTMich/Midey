@@ -1,3 +1,6 @@
 <resources>
     <color name="window_background">#10141F</color>
+    <color name="splash_day">#F0B93A</color>
+    <color name="splash_night">#8C9BFF</color>
+    <color name="splash_rest">#ADB8D0</color>
 </resources>

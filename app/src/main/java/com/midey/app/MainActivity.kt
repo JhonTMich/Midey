@@ -1,6 +1,7 @@
 package com.midey.app
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
@@ -12,6 +13,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -25,7 +28,9 @@ import com.midey.app.ui.turnos.TurnosViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setOnExitAnimationListener(::leaveSplash)
         val app = application as MideyApp
         val factory = viewModelFactory {
             initializer { RegistroViewModel(app.dao) }
@@ -50,5 +55,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Deja terminar la animación del icono y descubre la app con un fundido breve. */
+    private fun leaveSplash(splash: SplashScreenViewProvider) {
+        // Antes de Android 12 el icono es fijo y no hay animación que esperar.
+        val remaining = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || splash.iconAnimationStartMillis == 0L) 0L
+        else splash.iconAnimationStartMillis + splash.iconAnimationDurationMillis - System.currentTimeMillis()
+        splash.view.animate()
+            .alpha(0f)
+            .setStartDelay(remaining.coerceIn(0L, splash.iconAnimationDurationMillis.coerceAtLeast(0L)))
+            .setDuration(220L)
+            .withEndAction(splash::remove)
     }
 }
