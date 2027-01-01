@@ -8,9 +8,14 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.midey.app.domain.ShiftTime
 import java.time.LocalDate
+import java.util.UUID
 
-/** Un turno que el usuario define. Al eliminarlo se archiva para no perder el historial. */
-@Entity(tableName = "shifts")
+/**
+ * Un turno que el usuario define. Al eliminarlo se archiva para no perder el historial.
+ *
+ * `cloudId`, `updatedAt` y `synced` sirven para la copia en la nube y los mantiene [MideyDao].
+ */
+@Entity(tableName = "shifts", indices = [Index("cloudId", unique = true)])
 data class Shift(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -18,6 +23,12 @@ data class Shift(
     val endMinute: Int,
     val colorIndex: Int,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /** Identifica la fila en todos los teléfonos; `id` solo vale en este. */
+    @ColumnInfo(defaultValue = "") val cloudId: String = UUID.randomUUID().toString(),
+    /** Momento del último cambio, en milisegundos. Entre dos versiones gana la más reciente. */
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+    /** Si la nube ya tiene esta versión. */
+    @ColumnInfo(defaultValue = "0") val synced: Boolean = false,
 ) {
     val time: ShiftTime get() = ShiftTime(startMinute, endMinute)
 }
@@ -38,7 +49,7 @@ data class Shift(
             onDelete = ForeignKey.RESTRICT,
         ),
     ],
-    indices = [Index("epochDay"), Index("shiftId")],
+    indices = [Index("epochDay"), Index("shiftId"), Index("cloudId", unique = true)],
 )
 data class Entry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -50,6 +61,11 @@ data class Entry(
     val cashCents: Long = 0,
     val isExtra: Boolean = false,
     val isHoliday: Boolean = false,
+    @ColumnInfo(defaultValue = "") val cloudId: String = UUID.randomUUID().toString(),
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val synced: Boolean = false,
+    /** Los registros eliminados se conservan marcados, para que los demás teléfonos también los quiten. */
+    @ColumnInfo(defaultValue = "0") val deleted: Boolean = false,
 ) {
     val worked: Boolean get() = shiftId != null
     val date: LocalDate get() = LocalDate.ofEpochDay(epochDay)
@@ -64,3 +80,9 @@ data class EntryWithShift(
     val name: String get() = shiftName.orEmpty()
     val colorIndex: Int get() = shiftColor ?: 0
 }
+
+/** Un registro tal como viaja a la nube: el turno va por su identificador común, no por el de este teléfono. */
+data class CloudEntry(
+    @Embedded val entry: Entry,
+    val shiftCloudId: String?,
+)
