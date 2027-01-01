@@ -1,6 +1,8 @@
 package com.midey.app.ui
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -17,7 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -31,37 +35,48 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.sign
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+private const val SETTLE_MILLIS = 180
 
 /** Aviso breve con "Deshacer". Ocupa solo lo que mide su texto y se aparta deslizándolo a cualquier lado. */
 @Composable
 fun Aviso(data: SnackbarData) {
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
+    // El dedo mueve el aviso al instante. Si cada movimiento fuera una tarea aparte, el último podría llegar tras
+    // soltar, cortar la salida y dejar el aviso a medio camino.
+    var offset by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<Job?>(null) }
     var width by remember { mutableIntStateOf(1) }
     val fling = with(LocalDensity.current) { 400.dp.toPx() }
     Surface(
         Modifier
             // Antes del margen, para que quepa la sombra.
             .graphicsLayer {
-                translationX = offset.value
-                alpha = (1f - abs(offset.value) / width).coerceIn(0f, 1f)
+                translationX = offset
+                alpha = (1f - abs(offset) / width).coerceIn(0f, 1f)
             }
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .widthIn(max = 480.dp)
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .draggable(
-                rememberDraggableState { delta -> scope.launch { offset.snapTo(offset.value + delta) } },
+                rememberDraggableState { delta ->
+                    settling?.cancel()
+                    offset += delta
+                },
                 Orientation.Horizontal,
                 onDragStopped = { velocity ->
                     val flung = abs(velocity) > fling
-                    if (flung || abs(offset.value) > width * 0.3f) {
-                        val direction = if (flung) velocity else offset.value
-                        offset.animateTo(if (direction > 0) width.toFloat() else -width.toFloat())
-                        data.dismiss()
-                    } else {
-                        offset.animateTo(0f)
+                    val leaves = flung || abs(offset) > width * 0.25f
+                    val target = if (leaves) width * sign(if (flung) velocity else offset) else 0f
+                    settling = scope.launch {
+                        animate(offset, target, animationSpec = tween(SETTLE_MILLIS, easing = LinearOutSlowInEasing)) { value, _ ->
+                            offset = value
+                        }
+                        if (leaves) data.dismiss()
                     }
                 },
             )

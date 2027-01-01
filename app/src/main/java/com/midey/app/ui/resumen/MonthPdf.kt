@@ -12,6 +12,7 @@ import android.net.Uri
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.FileProvider
+import com.midey.app.domain.CashTotal
 import com.midey.app.domain.Money
 import com.midey.app.ui.count
 import com.midey.app.ui.durationLabel
@@ -34,8 +35,8 @@ private val Columns = listOf(
     Column("Turno", 92f, 104f),
     Column("Horario", 200f, 130f),
     Column("Notas", 334f, 76f),
-    Column("Faltante", 414f, 66f, right = true),
-    Column("Excedente", 486f, 69f, right = true),
+    Column("Efectivo", 414f, 66f, right = true),
+    Column("Tarjeta", 486f, 69f, right = true),
 )
 
 /** Guarda el mes en un PDF temporal y abre el menú de compartir. Devuelve false si no se pudo. */
@@ -88,8 +89,8 @@ private class MonthPdf(
         y = MARGIN + 20f
         canvas.drawText(state.focus.month.label(), MARGIN, y, title)
         y += 28f
-        fact("Faltante", Money.format(summary.shortageCents, currency))
-        fact("Excedente (no descuenta el faltante)", Money.format(summary.surplusCents, currency))
+        fact("Faltante", total(summary.shortage))
+        fact("Excedente (no descuenta el faltante)", total(summary.surplus))
         fact("Días trabajados", "${summary.workedDays}")
         fact("Días no trabajados", "${summary.daysOff}")
         fact("Horas de turno", durationLabel(summary.workedMinutes))
@@ -104,19 +105,25 @@ private class MonthPdf(
                 header()
             }
             val entry = item.entry
-            val cash = Money.format(entry.cashCents, currency)
             row(
                 text,
                 entry.date.shortLabel(),
                 if (entry.worked) item.name else "No trabajado",
                 if (entry.worked) entry.time.label(is24Hour) else "",
                 listOfNotNull("Extra".takeIf { entry.isExtra }, "Feriado".takeIf { entry.isHoliday }).joinToString(", "),
-                if (entry.cashCents < 0) cash else "",
-                if (entry.cashCents > 0) cash else "",
+                signed(entry.cashCents),
+                signed(entry.cardCents),
             )
         }
         document.finishPage(page)
     }
+
+    private fun total(total: CashTotal) =
+        Money.format(total.cents, currency) + if (total.cents > 0) " (${total.detail(currency)})" else ""
+
+    /** Con signo: en la misma columna puede haber faltantes y excedentes. */
+    private fun signed(cents: Long) =
+        if (cents == 0L) "" else (if (cents < 0) "−" else "+") + Money.format(cents, currency)
 
     private fun newPage() {
         page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, ++number).create())

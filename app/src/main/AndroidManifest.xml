@@ -3,6 +3,8 @@
 
     <!-- Copia en la nube, opcional, y aviso de versiones nuevas. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir el instalador con la versión nueva ya descargada. Android pide permiso la primera vez. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Recordatorio de caja, opcional. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -44,7 +46,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Presta a otra app el PDF del mes que se comparte. -->
+        <!-- Presta a otra app el PDF del mes que se comparte, y al instalador la versión nueva. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.archivos"

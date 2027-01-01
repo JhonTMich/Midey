@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
 import com.midey.app.domain.Money
+import com.midey.app.domain.differences
 import com.midey.app.ui.LocalCurrency
 import com.midey.app.ui.initial
 import com.midey.app.ui.longLabel
@@ -138,10 +139,9 @@ private fun DayCell(
 ) {
     val colors = MaterialTheme.colorScheme
     val isToday = day == today
-    val cash = entries.sumOf { it.entry.cashCents }
-    // Con doble turno, un faltante no puede quedar tapado por el excedente del otro.
-    val shortage = entries.sumOf { minOf(it.entry.cashCents, 0L) }
-    val shownCash = if (shortage < 0) shortage else cash
+    // Un día puede tener de los dos, y ninguno puede quedar tapado por el otro.
+    val (negative, positive) = entries.flatMap { it.entry.differences }.partition { it.isShortage }
+    val amounts = listOf(negative, positive).map { list -> list.sumOf { it.cents } }.filter { it != 0L }
     val description = dayDescription(day, entries, isToday, pending, LocalCurrency.current)
 
     Column(
@@ -161,13 +161,13 @@ private fun DayCell(
                 val height = if (isToday) 30.dp else 38.dp
                 DayBlock(day, entries, pending, future = day > today, Modifier.fillMaxWidth().heightIn(min = height))
             }
-            Box(Modifier.heightIn(min = 14.dp), contentAlignment = Alignment.Center) {
-                if (shownCash != 0L) {
+            Column(Modifier.heightIn(min = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                amounts.forEach { amount ->
                     val style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                     // Un importe cortado se leería como otro: con letra grande se reduce hasta caber.
                     Text(
-                        (if (shownCash < 0) "−" else "+") + Money.compact(shownCash),
-                        color = if (shownCash < 0) colors.error else colors.tertiary,
+                        (if (amount < 0) "−" else "+") + Money.compact(amount),
+                        color = if (amount < 0) colors.error else colors.tertiary,
                         style = style,
                         autoSize = TextAutoSize.StepBased(6.sp, style.fontSize, 0.5.sp),
                         maxLines = 1,
@@ -267,8 +267,7 @@ private fun dayDescription(
             add("turno ${it.name}")
             if (it.entry.isExtra) add("extra")
             if (it.entry.isHoliday) add("feriado")
-            if (it.entry.cashCents < 0) add("faltante ${Money.format(it.entry.cashCents, currency)}")
-            if (it.entry.cashCents > 0) add("excedente ${Money.format(it.entry.cashCents, currency)}")
+            it.entry.differences.forEach { box -> add("${box.label.lowercase()} ${Money.format(box.cents, currency)}") }
         }
         entries.isNotEmpty() -> add("no trabajado")
         pending -> add("sin registrar")

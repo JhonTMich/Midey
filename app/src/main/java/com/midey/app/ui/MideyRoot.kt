@@ -3,7 +3,10 @@ package com.midey.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +67,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.merge
 
 private const val TAB_MILLIS = 320
+private const val BUTTON_MILLIS = 180
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Registro("Registro", Icons.Rounded.CalendarMonth),
@@ -110,7 +114,14 @@ fun MideyRoot(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbar) { Aviso(it) } },
             // En la ranura del Scaffold, el aviso de "Deshacer" sale encima del botón y no sobre él.
-            floatingActionButton = { if (tab == Tab.Turnos) NewShiftButton(turnos) },
+            floatingActionButton = {
+                AnimatedVisibility(
+                    tab == Tab.Turnos,
+                    // Espera a que Turnos termine de deslizarse; al salir se va antes que la pantalla.
+                    enter = scaleIn(tween(BUTTON_MILLIS, delayMillis = TAB_MILLIS)),
+                    exit = scaleOut(tween(BUTTON_MILLIS)),
+                ) { NewShiftButton(turnos) }
+            },
             bottomBar = {
                 if (!wide) NavigationBar {
                     Tab.entries.forEach {
