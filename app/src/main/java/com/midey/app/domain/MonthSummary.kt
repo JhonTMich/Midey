@@ -6,6 +6,29 @@ import java.time.YearMonth
 
 data class ShiftCount(val shiftId: Long, val name: String, val colorIndex: Int, val count: Int)
 
+/** Caja de un día. Faltante y excedente van aparte porque no se compensan. */
+data class DayCash(val date: LocalDate, val shortageCents: Long, val surplusCents: Long)
+
+/** Solo los días con alguna diferencia, en orden. */
+fun cashByDay(entries: List<EntryWithShift>): List<DayCash> = entries
+    .filter { it.entry.cashCents != 0L }
+    .groupBy { it.entry.date }
+    .map { (date, list) -> DayCash(date, list.shortage(), list.surplus()) }
+    .sortedBy { it.date }
+
+/**
+ * Faltante del mes anterior hasta la misma altura que [month], para que un mes a medias no se compare con
+ * uno completo. Null si entonces no había registros.
+ */
+fun previousShortage(month: YearMonth, previous: List<EntryWithShift>, today: LocalDate): Long? {
+    val lastDay = if (month == YearMonth.from(today)) today.dayOfMonth else 31
+    val comparable = previous.filter { it.entry.date.dayOfMonth <= lastDay }
+    return if (comparable.isEmpty()) null else comparable.shortage()
+}
+
+private fun List<EntryWithShift>.shortage() = sumOf { maxOf(-it.entry.cashCents, 0L) }
+private fun List<EntryWithShift>.surplus() = sumOf { maxOf(it.entry.cashCents, 0L) }
+
 data class MonthSummary(
     val shortageCents: Long,
     val surplusCents: Long,
@@ -38,8 +61,8 @@ data class MonthSummary(
                     .filter { it < today && it >= firstLoggedDay && it !in logged }
             }
             return MonthSummary(
-                shortageCents = worked.sumOf { maxOf(-it.entry.cashCents, 0L) },
-                surplusCents = worked.sumOf { maxOf(it.entry.cashCents, 0L) },
+                shortageCents = worked.shortage(),
+                surplusCents = worked.surplus(),
                 workedDays = worked.distinctBy { it.entry.epochDay }.size,
                 daysOff = entries.filterNot { it.entry.worked }.distinctBy { it.entry.epochDay }.size,
                 workedShifts = worked.size,

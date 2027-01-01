@@ -21,7 +21,7 @@ fun LocalDate.shortLabel(): String = format(ShortDayFormat).replace(".", "").cap
 fun LocalDate.weekday(): String = format(WeekdayFormat)
 fun YearMonth.label(): String = format(MonthFormat).capitalized()
 fun YearMonth.shortLabel(): String = format(ShortMonthFormat).replace(".", "").capitalized()
-fun YearMonth.monthName(): String = format(MonthNameFormat)
+fun YearMonth.monthName(): String = format(MonthNameFormat).lowercase(Spanish)
 
 fun timeLabel(minute: Int, is24Hour: Boolean): String {
     val hour = minute / 60

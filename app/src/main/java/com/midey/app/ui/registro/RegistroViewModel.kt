@@ -8,9 +8,13 @@ import com.midey.app.data.MideyDao
 import com.midey.app.data.Shift
 import com.midey.app.domain.Money
 import com.midey.app.domain.MonthSummary
+import com.midey.app.domain.previousShortage
 import com.midey.app.domain.suggestedDay
 import com.midey.app.ui.longLabel
 import com.midey.app.ui.weekday
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,9 +30,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.YearMonth
 
 /** Lo que el usuario está mirando. */
 data class Focus(val month: YearMonth, val day: LocalDate, val today: LocalDate)
@@ -38,6 +39,8 @@ data class RegistroState(
     val shifts: List<Shift>,
     val byDay: Map<LocalDate, List<EntryWithShift>>,
     val summary: MonthSummary,
+    /** Faltante del mes anterior a la misma altura del mes, o null si no hay con qué comparar. */
+    val previousShortageCents: Long?,
 ) {
     val dayEntries: List<EntryWithShift> get() = byDay[focus.day].orEmpty()
 }
@@ -75,14 +78,16 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
     val state: StateFlow<RegistroState?> = focus.filterNotNull().flatMapLatest { focus ->
         combine(
             dao.shifts(),
-            dao.entries(focus.month.atDay(1).toEpochDay(), focus.month.atEndOfMonth().toEpochDay()),
+            dao.entries(focus.month.minusMonths(1).atDay(1).toEpochDay(), focus.month.atEndOfMonth().toEpochDay()),
             dao.firstLoggedDay().map { it?.let(LocalDate::ofEpochDay) },
-        ) { shifts, entries, firstDay ->
+        ) { shifts, loaded, firstDay ->
+            val (entries, previous) = loaded.partition { YearMonth.from(it.entry.date) == focus.month }
             RegistroState(
                 focus = focus,
                 shifts = shifts,
                 byDay = entries.groupBy { it.entry.date },
                 summary = MonthSummary.of(focus.month, entries, focus.today, firstDay),
+                previousShortageCents = previousShortage(focus.month, previous, focus.today),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
