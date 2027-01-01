@@ -11,11 +11,13 @@ class MonthSummaryTest {
     private val month = YearMonth.of(2026, 12)
     private val today: LocalDate = month.atDay(6)
 
-    private fun worked(day: Int, cash: Long = 0, shift: Long = 1, extra: Boolean = false, holiday: Boolean = false) =
+    private fun worked(
+        day: Int, cash: Long = 0, shift: Long = 1, extra: Boolean = false, holiday: Boolean = false, card: Long = 0,
+    ) =
         EntryWithShift(
             Entry(
                 epochDay = month.atDay(day).toEpochDay(), shiftId = shift, startMinute = 420,
-                endMinute = 1140, cashCents = cash, isExtra = extra, isHoliday = holiday,
+                endMinute = 1140, cashCents = cash, cardCents = card, isExtra = extra, isHoliday = holiday,
             ),
             "Turno $shift", 0,
         )
@@ -28,8 +30,18 @@ class MonthSummaryTest {
     @Test
     fun `el excedente no descuenta el faltante`() {
         val result = summary(worked(1, -2000), worked(2, 5000), worked(3, -1550))
-        assertEquals(3550L, result.shortageCents)
-        assertEquals(5000L, result.surplusCents)
+        assertEquals(3550L, result.shortage.cents)
+        assertEquals(5000L, result.surplus.cents)
+    }
+
+    @Test
+    fun `efectivo y tarjeta no se compensan en un mismo turno`() {
+        val both = worked(1, cash = -2000, card = 1500)
+        val result = summary(both, worked(2, cash = -100, card = -300))
+        assertEquals(CashTotal(2100, 300), result.shortage)
+        assertEquals(CashTotal(0, 1500), result.surplus)
+        assertEquals(listOf(DayCash(month.atDay(1), 2000, 1500)), cashByDay(listOf(both)))
+        assertEquals(listOf("Faltante en efectivo", "Excedente en tarjeta"), both.entry.differences.map { it.label })
     }
 
     @Test

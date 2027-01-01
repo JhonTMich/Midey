@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
 import com.midey.app.data.Shift
 import com.midey.app.domain.Money
+import com.midey.app.domain.differences
 import com.midey.app.ui.LocalCurrency
 import com.midey.app.ui.LocalIs24Hour
 import com.midey.app.ui.MonthHeader
@@ -164,7 +165,7 @@ private fun SwipeableCalendar(state: RegistroState, viewModel: RegistroViewModel
 @Composable
 private fun CashCards(state: RegistroState, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val (shortage, surplus) = state.summary.run { shortageCents to surplusCents }
+    val (shortage, surplus) = state.summary.run { shortage.cents to surplus.cents }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
         CashCard(
             "Faltante", shortage, onClick,
@@ -354,7 +355,7 @@ private fun ShiftOption(shift: Shift, onClick: () -> Unit) {
 private fun EntryRow(entry: EntryWithShift, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val currency = LocalCurrency.current
-    val cents = entry.entry.cashCents
+    val differences = entry.entry.differences
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Editar", onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -377,19 +378,16 @@ private fun EntryRow(entry: EntryWithShift, onClick: () -> Unit) {
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
-                when {
-                    cents < 0 -> "Faltante ${Money.format(cents, currency)}"
-                    cents > 0 -> "Excedente ${Money.format(cents, currency)}"
-                    else -> "La caja cuadró"
-                },
-                color = when {
-                    cents < 0 -> colors.error
-                    cents > 0 -> colors.tertiary
-                    else -> colors.onSurfaceVariant
-                },
-                style = MaterialTheme.typography.titleSmall,
-            )
+            if (differences.isEmpty()) {
+                Text("La caja cuadró", color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
+            }
+            differences.forEach {
+                Text(
+                    "${it.label}: ${Money.format(it.cents, currency)}",
+                    color = if (it.isShortage) colors.error else colors.tertiary,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
         }
         Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
     }

@@ -11,9 +11,9 @@ data class DayCash(val date: LocalDate, val shortageCents: Long, val surplusCent
 
 /** Solo los días con alguna diferencia, en orden. */
 fun cashByDay(entries: List<EntryWithShift>): List<DayCash> = entries
-    .filter { it.entry.cashCents != 0L }
+    .filter { it.entry.differences.isNotEmpty() }
     .groupBy { it.entry.date }
-    .map { (date, list) -> DayCash(date, list.shortage(), list.surplus()) }
+    .map { (date, list) -> list.differences().let { DayCash(date, it.shortage().cents, it.surplus().cents) } }
     .sortedBy { it.date }
 
 /**
@@ -23,15 +23,14 @@ fun cashByDay(entries: List<EntryWithShift>): List<DayCash> = entries
 fun previousShortage(month: YearMonth, previous: List<EntryWithShift>, today: LocalDate): Long? {
     val lastDay = if (month == YearMonth.from(today)) today.dayOfMonth else 31
     val comparable = previous.filter { it.entry.date.dayOfMonth <= lastDay }
-    return if (comparable.isEmpty()) null else comparable.shortage()
+    return if (comparable.isEmpty()) null else comparable.differences().shortage().cents
 }
 
-private fun List<EntryWithShift>.shortage() = sumOf { maxOf(-it.entry.cashCents, 0L) }
-private fun List<EntryWithShift>.surplus() = sumOf { maxOf(it.entry.cashCents, 0L) }
+private fun List<EntryWithShift>.differences() = flatMap { it.entry.differences }
 
 data class MonthSummary(
-    val shortageCents: Long,
-    val surplusCents: Long,
+    val shortage: CashTotal,
+    val surplus: CashTotal,
     val workedDays: Int,
     val daysOff: Int,
     val workedShifts: Int,
@@ -43,7 +42,8 @@ data class MonthSummary(
 ) {
     companion object {
         /**
-         * Faltante y excedente se suman por separado: lo que sobra no descuenta lo que falta.
+         * Faltante y excedente se suman por separado: lo que sobra no descuenta lo que falta,
+         * tampoco entre efectivo y tarjeta.
          *
          * @param firstLoggedDay primer día registrado en la app. Los días anteriores no se reclaman
          * como pendientes, porque son de antes de empezar a usarla.
@@ -61,8 +61,8 @@ data class MonthSummary(
                     .filter { it < today && it >= firstLoggedDay && it !in logged }
             }
             return MonthSummary(
-                shortageCents = worked.shortage(),
-                surplusCents = worked.surplus(),
+                shortage = worked.differences().shortage(),
+                surplus = worked.differences().surplus(),
                 workedDays = worked.distinctBy { it.entry.epochDay }.size,
                 daysOff = entries.filterNot { it.entry.worked }.distinctBy { it.entry.epochDay }.size,
                 workedShifts = worked.size,

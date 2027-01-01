@@ -45,7 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
 import com.midey.app.domain.Money
+import com.midey.app.domain.CashTotal
+import com.midey.app.domain.Difference
 import com.midey.app.domain.cashByDay
+import com.midey.app.domain.differences
 import com.midey.app.ui.LocalCurrency
 import com.midey.app.ui.LocalIs24Hour
 import com.midey.app.ui.MonthHeader
@@ -68,8 +71,9 @@ fun ResumenScreen(state: RegistroState, onMonthChange: (YearMonth) -> Unit, onOp
     val colors = MaterialTheme.colorScheme
     val month = state.focus.month
     val summary = state.summary
-    val movements = state.byDay.values.flatten().filter { it.entry.cashCents != 0L }
-    val cashDays = cashByDay(movements)
+    val entries = state.byDay.values.flatten()
+    val movements = entries.flatMap { entry -> entry.entry.differences.map { entry to it } }
+    val cashDays = cashByDay(entries)
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -164,16 +168,19 @@ private fun CashPanel(state: RegistroState) {
             )
             val style = MaterialTheme.typography.displaySmall
             Text(
-                Money.format(summary.shortageCents, currency),
-                color = if (summary.shortageCents > 0) colors.error else colors.onSurface,
+                Money.format(summary.shortage.cents, currency),
+                color = if (summary.shortage.cents > 0) colors.error else colors.onSurface,
                 style = style,
                 autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = style.fontSize),
                 maxLines = 1,
                 softWrap = false,
             )
+            if (summary.shortage.cents > 0) {
+                Text(summary.shortage.detail(currency), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
             state.previousShortageCents?.let { previous ->
                 val name = state.focus.month.minusMonths(1).monthName() + if (isCurrent) " a esta fecha" else ""
-                val change = summary.shortageCents - previous
+                val change = summary.shortage.cents - previous
                 Text(
                     when {
                         change > 0 -> "${Money.format(change, currency)} más que en $name"
@@ -193,16 +200,23 @@ private fun CashPanel(state: RegistroState) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Excedente", style = MaterialTheme.typography.bodyLarge)
+                if (summary.surplus.cents > 0) {
+                    Text(summary.surplus.detail(currency), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
                 Text("No descuenta el faltante", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                Money.format(summary.surplusCents, currency),
-                color = if (summary.surplusCents > 0) colors.tertiary else colors.onSurface,
+                Money.format(summary.surplus.cents, currency),
+                color = if (summary.surplus.cents > 0) colors.tertiary else colors.onSurface,
                 style = MaterialTheme.typography.titleLarge,
             )
         }
     }
 }
+
+/** Cuánto de la suma es de cada caja. */
+internal fun CashTotal.detail(currency: String): String =
+    "Efectivo ${Money.format(cashCents, currency)}, tarjeta ${Money.format(cardCents, currency)}"
 
 @Composable
 private fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
@@ -221,18 +235,17 @@ private const val TOP_MOVEMENTS = 3
 
 /** Plegado muestra los montos mayores; desplegado, todos por fecha. */
 @Composable
-private fun Movements(month: YearMonth, movements: List<EntryWithShift>, onOpenDay: (LocalDate) -> Unit) {
+private fun Movements(month: YearMonth, movements: List<Pair<EntryWithShift, Difference>>, onOpenDay: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val currency = LocalCurrency.current
     var all by rememberSaveable(month.toString()) { mutableStateOf(false) }
     val foldable = movements.size > TOP_MOVEMENTS
     val shown = if (all || !foldable) movements
-    else movements.sortedByDescending { abs(it.entry.cashCents) }.take(TOP_MOVEMENTS)
+    else movements.sortedByDescending { abs(it.second.cents) }.take(TOP_MOVEMENTS)
 
     SectionTitle(if (foldable && !all) "Mayores movimientos de caja" else "Movimientos de caja")
     Panel(Modifier.animateContentSize()) {
-        shown.forEach { movement ->
-            val cents = movement.entry.cashCents
+        shown.forEach { (movement, box) ->
             Row(
                 Modifier.fillMaxWidth()
                     .clickable(onClickLabel = "Ver el día") { onOpenDay(movement.entry.date) }
@@ -244,14 +257,14 @@ private fun Movements(month: YearMonth, movements: List<EntryWithShift>, onOpenD
                 Column(Modifier.weight(1f)) {
                     Text(movement.entry.date.shortLabel(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (cents < 0) "Faltante" else "Excedente",
+                        box.label,
                         color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 Text(
-                    (if (cents < 0) "−" else "+") + Money.format(cents, currency),
-                    color = if (cents < 0) colors.error else colors.tertiary,
+                    (if (box.isShortage) "−" else "+") + Money.format(box.cents, currency),
+                    color = if (box.isShortage) colors.error else colors.tertiary,
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
