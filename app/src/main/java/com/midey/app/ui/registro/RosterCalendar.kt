@@ -4,19 +4,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
 import com.midey.app.domain.Money
 import com.midey.app.ui.LocalCurrency
@@ -41,7 +47,7 @@ import java.time.LocalDate
 
 private val Weekdays = listOf("L", "M", "M", "J", "V", "S", "D")
 
-/** El cuadro de turnos del mes: un bloque de color por turno y la caja debajo. */
+/** El cuadro de turnos del mes: cada día es una casilla con el color de su turno y la caja debajo. */
 @Composable
 fun RosterCalendar(state: RegistroState, onSelect: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val month = state.focus.month
@@ -62,7 +68,7 @@ fun RosterCalendar(state: RegistroState, onSelect: (LocalDate) -> Unit, modifier
             }
         }
         repeat(weeks) { week ->
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = if (week == 0) 6.dp else 4.dp)) {
                 repeat(7) { column ->
                     val number = week * 7 + column - offset + 1
                     if (number in 1..month.lengthOfMonth()) {
@@ -83,9 +89,9 @@ fun RosterCalendar(state: RegistroState, onSelect: (LocalDate) -> Unit, modifier
             }
         }
         Legend(
-            special = state.byDay.values.any { day -> day.any { it.entry.isExtra || it.entry.isHoliday } },
+            extra = state.summary.extraShifts > 0,
+            holiday = state.summary.holidayDays > 0,
             dayOff = state.summary.daysOff > 0,
-            pending = pending.isNotEmpty(),
         )
     }
 }
@@ -93,19 +99,17 @@ fun RosterCalendar(state: RegistroState, onSelect: (LocalDate) -> Unit, modifier
 /** Solo explica las marcas que aparecen este mes. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend(special: Boolean, dayOff: Boolean, pending: Boolean) {
-    if (!special && !dayOff && !pending) return
+private fun Legend(extra: Boolean, holiday: Boolean, dayOff: Boolean) {
+    if (!extra && !holiday && !dayOff) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     FlowRow(
-        Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).clearAndSetSemantics {},
+        Modifier.fillMaxWidth().padding(top = 10.dp, start = 6.dp).clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (special) LegendItem("Extra o feriado") { Box(Modifier.size(6.dp).background(muted, CircleShape)) }
+        if (extra) LegendItem("Extra") { Icon(Icons.Rounded.Add, null, Modifier.size(14.dp), tint = muted) }
+        if (holiday) LegendItem("Feriado") { Icon(Icons.Rounded.Star, null, Modifier.size(14.dp), tint = muted) }
         if (dayOff) LegendItem("No trabajado") { Box(Modifier.size(10.dp, 2.dp).background(muted, CircleShape)) }
-        if (pending) LegendItem("Sin registrar") {
-            Box(Modifier.size(12.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp)))
-        }
     }
 }
 
@@ -141,113 +145,108 @@ private fun DayCell(
 
     Column(
         modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.medium)
             .background(if (selected) colors.secondaryContainer else Color.Transparent)
             .selectable(selected = selected, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description }
-            .heightIn(min = 64.dp)
-            .padding(horizontal = 3.dp, vertical = 3.dp),
+            .padding(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier.fillMaxWidth().clearAndSetSemantics {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+            // Hoy lleva un anillo alrededor de su casilla.
             Box(
-                Modifier
-                    .defaultMinSize(minWidth = 20.dp, minHeight = 18.dp)
-                    .background(if (isToday) colors.primary else Color.Transparent, CircleShape)
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
+                if (isToday) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small).padding(4.dp) else Modifier,
             ) {
-                Text(
-                    "${day.dayOfMonth}",
-                    color = when {
-                        isToday -> colors.onPrimary
-                        selected -> colors.onSecondaryContainer
-                        day > today -> colors.onSurfaceVariant
-                        else -> colors.onSurface
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                val height = if (isToday) 32.dp else 40.dp
+                DayBlock(day, entries, pending, future = day > today, Modifier.fillMaxWidth().heightIn(min = height))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                when {
-                    entries.any { it.entry.worked } -> entries.forEach {
-                        ShiftMark(it, narrow = entries.size > 1, Modifier.weight(1f))
-                    }
-                    entries.isNotEmpty() -> DayOffMark(Modifier.weight(1f))
-                    pending -> PendingMark(Modifier.weight(1f))
-                    else -> EmptySlot(Modifier.weight(1f))
+            Box(Modifier.heightIn(min = 15.dp), contentAlignment = Alignment.Center) {
+                if (shownCash != 0L) {
+                    Text(
+                        (if (shownCash < 0) "−" else "+") + Money.compact(shownCash),
+                        color = if (shownCash < 0) colors.error else colors.tertiary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
-            if (shownCash != 0L) {
-                Text(
-                    (if (shownCash < 0) "−" else "+") + Money.compact(shownCash),
-                    color = if (shownCash < 0) colors.error else colors.tertiary,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    softWrap = false,
-                )
+        }
+    }
+}
+
+/** La casilla del día: el número y, debajo, la inicial del turno, para no depender solo del color. */
+@Composable
+private fun DayBlock(
+    day: LocalDate,
+    entries: List<EntryWithShift>,
+    pending: Boolean,
+    future: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val worked = entries.filter { it.entry.worked }
+    val shape = MaterialTheme.shapes.extraSmall
+    val content = when {
+        worked.size == 1 -> MideyColors.shift(worked.first().colorIndex).content
+        entries.isNotEmpty() && worked.isEmpty() || future -> colors.onSurfaceVariant
+        else -> colors.onSurface
+    }
+    Box(
+        modifier.clip(shape).then(
+            when {
+                worked.isNotEmpty() -> Modifier
+                entries.isNotEmpty() -> Modifier.background(colors.surfaceContainerHighest)
+                pending -> Modifier.border(1.5.dp, colors.outline, shape)
+                else -> Modifier
+            },
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(Modifier.matchParentSize()) {
+            worked.forEach {
+                Box(Modifier.weight(1f).fillMaxHeight().background(MideyColors.shift(it.colorIndex).fill))
             }
         }
-    }
-}
-
-@Composable
-private fun ShiftMark(entry: EntryWithShift, narrow: Boolean, modifier: Modifier = Modifier) {
-    val special = entry.entry.isExtra || entry.entry.isHoliday
-    val color = MideyColors.shift(entry.colorIndex)
-    Box(
-        modifier.heightIn(min = 22.dp).background(color.fill, MaterialTheme.shapes.extraSmall),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            initial(entry.name),
-            // En un bloque estrecho la letra cede el sitio al punto.
-            Modifier.padding(end = if (narrow && special) 6.dp else 0.dp),
-            color = color.content,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
-        if (special) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(if (narrow) 3.dp else 4.dp).size(if (narrow) 4.dp else 5.dp).background(color.content, CircleShape),
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "${day.dayOfMonth}",
+                // Con dos turnos el número queda entre dos colores y necesita su propio fondo.
+                if (worked.size > 1) {
+                    Modifier.background(colors.surfaceContainerLow, CircleShape).padding(horizontal = 3.dp)
+                } else Modifier,
+                color = content,
+                style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp),
             )
+            if (worked.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth()) {
+                    worked.forEach {
+                        Text(
+                            initial(it.name),
+                            Modifier.weight(1f),
+                            color = MideyColors.shift(it.colorIndex).content,
+                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else if (entries.isNotEmpty()) {
+                Box(Modifier.padding(vertical = 5.dp).size(10.dp, 2.dp).background(content, CircleShape))
+            }
+        }
+        if (worked.any { it.entry.isExtra }) {
+            CornerMark(Icons.Rounded.Add, MideyColors.shift(worked.first().colorIndex).content, Alignment.TopStart, worked.size > 1)
+        }
+        if (worked.any { it.entry.isHoliday }) {
+            CornerMark(Icons.Rounded.Star, MideyColors.shift(worked.last().colorIndex).content, Alignment.TopEnd, worked.size > 1)
         }
     }
 }
 
 @Composable
-private fun EmptySlot(modifier: Modifier = Modifier) {
-    Box(
-        modifier.heightIn(min = 22.dp).background(
-            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f),
-            MaterialTheme.shapes.extraSmall,
-        ),
-    )
-}
-
-@Composable
-private fun DayOffMark(modifier: Modifier = Modifier) {
-    Box(
-        modifier.heightIn(min = 22.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.extraSmall),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(width = 10.dp, height = 2.dp)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
-        )
-    }
-}
-
-@Composable
-private fun PendingMark(modifier: Modifier = Modifier) {
-    Box(modifier.heightIn(min = 22.dp).border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall))
+private fun BoxScope.CornerMark(icon: ImageVector, tint: Color, corner: Alignment, narrow: Boolean) {
+    Icon(icon, null, Modifier.align(corner).padding(if (narrow) 1.dp else 2.dp).size(if (narrow) 9.dp else 11.dp), tint = tint)
 }
 
 private fun dayDescription(
