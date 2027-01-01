@@ -1,7 +1,6 @@
 package com.midey.app.ui.registro
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,9 +11,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,16 +48,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -87,8 +78,6 @@ import com.midey.app.ui.label
 import com.midey.app.ui.longLabel
 import com.midey.app.ui.weekday
 import java.time.YearMonth
-import kotlin.math.abs
-import kotlinx.coroutines.launch
 
 @Composable
 fun RegistroScreen(
@@ -132,33 +121,18 @@ fun RegistroScreen(
 /** Deslizar a los lados cambia de mes, igual que las flechas. */
 @Composable
 private fun SwipeableCalendar(state: RegistroState, viewModel: RegistroViewModel) {
-    val scope = rememberCoroutineScope()
-    val drag = remember { Animatable(0f) }
-    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
-    val month by rememberUpdatedState(state.focus.month)
-    AnimatedContent(
-        targetState = state,
-        modifier = Modifier
-            .draggable(
-                orientation = Orientation.Horizontal,
-                state = rememberDraggableState { delta -> scope.launch { drag.snapTo(drag.value + delta) } },
-                onDragStopped = { velocity ->
-                    val distance = drag.value
-                    if (abs(distance) > threshold || (abs(velocity) > 1_000f && distance * velocity > 0)) {
-                        viewModel.showMonth(month.plusMonths(if (distance < 0) 1 else -1))
-                    }
-                    drag.animateTo(0f)
-                },
-            )
-            .graphicsLayer { translationX = drag.value * 0.5f },
-        transitionSpec = {
-            val side = if (targetState.focus.month > initialState.focus.month) 1 else -1
-            (slideInHorizontally(tween(260)) { side * it / 4 } + fadeIn(tween(200))) togetherWith
-                (slideOutHorizontally(tween(200)) { -side * it / 4 } + fadeOut(tween(120)))
-        },
-        contentKey = { it.focus.month },
-        label = "mes",
-    ) { RosterCalendar(it, viewModel::select, Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 10.dp)) }
+    MonthSwipe({ viewModel.showMonth(state.focus.month.plusMonths(it.toLong())) }) {
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                val side = if (targetState.focus.month > initialState.focus.month) 1 else -1
+                (slideInHorizontally(tween(260)) { side * it / 4 } + fadeIn(tween(200))) togetherWith
+                    (slideOutHorizontally(tween(200)) { -side * it / 4 } + fadeOut(tween(120)))
+            },
+            contentKey = { it.focus.month },
+            label = "mes",
+        ) { RosterCalendar(it, viewModel::select, Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 10.dp)) }
+    }
 }
 
 /** La cuenta del mes, siempre a la vista. Faltante y excedente van separados porque no se compensan. */

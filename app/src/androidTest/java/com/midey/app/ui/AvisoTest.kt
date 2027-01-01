@@ -2,8 +2,6 @@ package com.midey.app.ui
 
 import android.content.Intent
 import android.os.SystemClock
-import android.view.MotionEvent
-import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,38 +51,16 @@ class AvisoTest {
     @After
     fun close() = instrumentation.runOnMainSync { activity.finish() }
 
-    /** El último movimiento y el soltar llegan juntos, como en un teléfono: la salida no debe cortarse. */
+    /** Soltar justo tras el último movimiento no debe cortar la salida. */
     @Test
     fun deslizarLoCierra() {
-        drag(0.4f)
+        activity.drag(0.4f)
         assertTrue(dismissed.await(1, TimeUnit.SECONDS))
     }
 
     @Test
     fun moverloPocoNoLoCierra() {
-        drag(0.08f, stepMillis = 60)
+        activity.drag(0.08f, stepMillis = 60)
         assertFalse(dismissed.await(1, TimeUnit.SECONDS))
-    }
-
-    /** Arrastra desde el centro una parte [fraction] del ancho de la pantalla. */
-    private fun drag(fraction: Float, stepMillis: Long = 16) {
-        val content = activity.findViewById<ViewGroup>(android.R.id.content)
-        val down = SystemClock.uptimeMillis()
-        fun send(action: Int, progress: Float) {
-            val x = content.width * (0.4f + fraction * progress)
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, content.height / 2f, 0)
-            content.dispatchTouchEvent(event)
-            event.recycle()
-        }
-        instrumentation.runOnMainSync { send(MotionEvent.ACTION_DOWN, 0f) }
-        for (step in 1..9) {
-            SystemClock.sleep(stepMillis)
-            instrumentation.runOnMainSync { send(MotionEvent.ACTION_MOVE, step / 10f) }
-        }
-        SystemClock.sleep(stepMillis)
-        instrumentation.runOnMainSync {
-            send(MotionEvent.ACTION_MOVE, 1f)
-            send(MotionEvent.ACTION_UP, 1f)
-        }
     }
 }
