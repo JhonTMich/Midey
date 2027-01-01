@@ -1,6 +1,8 @@
 package com.midey.app
 
 import android.app.Application
+import com.google.firebase.FirebaseApp
+import com.midey.app.data.CloudAccount
 import com.midey.app.data.MideyDatabase
 import com.midey.app.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -16,8 +18,12 @@ class MideyApp : Application() {
     val settings by lazy { SettingsStore(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** null si la app se compiló sin los datos de Firebase. */
+    val account by lazy { if (FirebaseApp.getApps(this).isEmpty()) null else CloudAccount(this, dao, scope) }
+
     override fun onCreate() {
         super.onCreate()
+        account // Empieza a sincronizar si hay sesión.
         // El aviso se reprograma solo al activarlo o al cambiar los turnos.
         scope.launch {
             combine(settings.settings.map { it.reminder }.distinctUntilChanged(), dao.shifts(), ::Pair)
