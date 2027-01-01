@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.room)
 }
 
+// Los datos del proyecto de Firebase viven fuera del repositorio. Sin ellos, la app funciona sin cuenta.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // La clave de publicación vive fuera del repositorio. Sin ella, el APK de release sale sin firmar.
 val signingFile = providers.environmentVariable("MIDEY_SIGNING_FILE")
     .orElse(providers.systemProperty("user.home").map { "$it/Android/claves/midey.properties" })
@@ -39,7 +42,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Para probar contra los emuladores de Firebase: -PfirebaseEmulator=10.0.2.2
+            buildConfigField("String", "FIREBASE_EMULATOR", "\"${providers.gradleProperty("firebaseEmulator").getOrElse("")}\"")
+        }
         release {
+            buildConfigField("String", "FIREBASE_EMULATOR", "\"\"")
             signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
@@ -73,6 +81,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.coroutines.play.services)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
