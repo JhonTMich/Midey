@@ -49,7 +49,7 @@ import java.time.YearMonth
 @Composable
 fun MonthHeader(month: YearMonth, current: YearMonth, onSelect: (YearMonth) -> Unit, modifier: Modifier = Modifier) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

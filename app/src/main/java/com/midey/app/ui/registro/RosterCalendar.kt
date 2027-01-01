@@ -157,10 +157,10 @@ private fun DayCell(
             Box(
                 if (isToday) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small).padding(4.dp) else Modifier,
             ) {
-                val height = if (isToday) 32.dp else 40.dp
+                val height = if (isToday) 30.dp else 38.dp
                 DayBlock(day, entries, pending, future = day > today, Modifier.fillMaxWidth().heightIn(min = height))
             }
-            Box(Modifier.heightIn(min = 15.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.heightIn(min = 14.dp), contentAlignment = Alignment.Center) {
                 if (shownCash != 0L) {
                     Text(
                         (if (shownCash < 0) "−" else "+") + Money.compact(shownCash),

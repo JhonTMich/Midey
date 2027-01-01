@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +64,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.midey.app.data.EntryWithShift
@@ -95,7 +99,7 @@ fun RegistroScreen(
         MonthHeader(state.focus.month, YearMonth.from(state.focus.today), viewModel::showMonth)
         Spacer(Modifier.height(12.dp))
         CashCards(state, onOpenSummary)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
         Panel {
             SwipeableCalendar(state, viewModel)
             PendingHint(state, viewModel)
@@ -115,7 +119,7 @@ fun RegistroScreen(
                     .padding(horizontal = 16.dp),
             ) {
                 calendar()
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
                 day()
                 Spacer(Modifier.height(24.dp))
             }
@@ -152,7 +156,7 @@ private fun SwipeableCalendar(state: RegistroState, viewModel: RegistroViewModel
         },
         contentKey = { it.focus.month },
         label = "mes",
-    ) { RosterCalendar(it, viewModel::select, Modifier.padding(horizontal = 10.dp, vertical = 14.dp)) }
+    ) { RosterCalendar(it, viewModel::select, Modifier.padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 10.dp)) }
 }
 
 /** La cuenta del mes, siempre a la vista. Faltante y excedente van separados porque no se compensan. */
@@ -232,35 +236,82 @@ private fun DayPanel(state: RegistroState, viewModel: RegistroViewModel, onCreat
             else -> {
                 Hint(if (day == today) "¿Qué turno te toca hoy?" else "¿Qué turno trabajaste?")
                 val shifts = state.availableShifts()
-                shifts.forEach { ShiftOption(it) { viewModel.startEntry(it) } }
                 if (shifts.isEmpty()) {
                     Button(onCreateShift, Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp)) {
                         Text("Crear turno")
                     }
                 }
-                DayOffOption(viewModel::markDayOff)
-                Spacer(Modifier.height(8.dp))
+                DayChoices(shifts, viewModel::startEntry, viewModel::markDayOff)
             }
         }
     }
 }
 
-/** Misma forma que los turnos: no trabajar es una respuesta más a la misma pregunta. */
+/** Las respuestas posibles en una sola fila, para registrar sin desplazar la pantalla. */
 @Composable
-private fun DayOffOption(onClick: () -> Unit) {
+private fun DayChoices(shifts: List<Shift>, onPick: (Shift) -> Unit, onDayOff: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Registrar", onClick = onClick)
-            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val is24Hour = LocalIs24Hour.current
+    val choices: List<@Composable (Modifier) -> Unit> = shifts.map { shift ->
+        @Composable { modifier: Modifier ->
+            DayChoice(shift.name, shift.time.label(is24Hour), { onPick(shift) }, modifier) {
+                ShiftBlock(shift.name, shift.colorIndex, size = 36.dp)
+            }
+        }
+    } + @Composable { modifier: Modifier ->
+        DayChoice("No trabajé", null, onDayOff, modifier) {
+            Box(
+                Modifier.size(36.dp).background(colors.surfaceContainerHighest, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size(12.dp, 2.dp).background(colors.onSurfaceVariant, CircleShape)) }
+        }
+    }
+    val columns = minOf(choices.size, 3)
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(40.dp).background(colors.surfaceContainerHighest, MaterialTheme.shapes.small),
-            contentAlignment = Alignment.Center,
-        ) { Box(Modifier.size(12.dp, 2.dp).background(colors.onSurfaceVariant, CircleShape)) }
-        Text("No trabajé", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Icon(Icons.Rounded.Add, null, tint = colors.onSurfaceVariant)
+        choices.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayChoice(
+    name: String,
+    hours: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    mark: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.semantics {
+            if (hours != null) stateDescription = hours
+            onClick("Registrar", null)
+        },
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            mark()
+            Text(
+                name,
+                Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -268,7 +319,7 @@ private fun DayOffOption(onClick: () -> Unit) {
 private fun Hint(text: String) {
     Text(
         text,
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyLarge,
     )
@@ -382,7 +433,7 @@ private fun PendingHint(state: RegistroState, viewModel: RegistroViewModel) {
     val pending = state.summary.pendingDays.filter { it != state.focus.day }
     if (pending.isEmpty()) return
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
