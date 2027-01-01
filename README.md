@@ -4,13 +4,14 @@ App Android para trabajadores de caja: qué días trabajaste, en qué turno y cu
 
 ## Qué hace
 
-- **Registro:** calendario del mes con un bloque de color por turno. Cada día puede ser un turno trabajado, más de uno, o un día no trabajado.
+- **Registro:** calendario del mes con una casilla de color por turno. Se cambia de mes deslizando, con las flechas o eligiéndolo en una cuadrícula, y avisa de los días sin registrar. Cada día puede ser un turno trabajado, más de uno, o un día no trabajado.
 - **Turnos nocturnos:** un turno cuenta para el día en que empieza. El del lunes 7 p. m. al martes 7 a. m. es del lunes, y si abres la app el martes de madrugada te propone registrar el lunes.
 - **Caja:** cada turno puede tener un faltante o un excedente. Se suman por separado: el excedente no descuenta el faltante.
 - **Extra y feriado:** se marcan por turno y pueden combinarse.
-- **Resumen:** faltante acumulado del mes, movimientos de caja, días y horas.
+- **Resumen:** faltante acumulado y comparación con el mes anterior, gráfico de caja por día, días, horas y reparto por turno. Se puede compartir en PDF.
 - **Turnos:** crea los tuyos con nombre, horario y color. Cambiarlos o eliminarlos no altera los días ya registrados.
-- **Configuración:** modo oscuro y moneda.
+- **Recordatorio:** opcional. Avisa al terminar un turno si falta anotar la caja.
+- **Configuración:** tema claro, oscuro o del sistema, moneda y recordatorio.
 
 Funciona sin cuenta y sin internet.
 
