@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -72,15 +73,14 @@ class MainActivity : ComponentActivity() {
         Recordatorios.dayOf(intent)?.let { registro.openDay(it) }
     }
 
-    /** Deja terminar la animación del icono y descubre la app con un fundido breve. */
+    /** Deja terminar la animación del icono y descubre la app. */
     private fun leaveSplash(splash: SplashScreenViewProvider) {
         // Antes de Android 12 el icono es fijo y no hay animación que esperar.
         val remaining = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || splash.iconAnimationStartMillis == 0L) 0L
         else splash.iconAnimationStartMillis + splash.iconAnimationDurationMillis - System.currentTimeMillis()
-        splash.view.animate()
-            .alpha(0f)
-            .setStartDelay(remaining.coerceIn(0L, splash.iconAnimationDurationMillis.coerceAtLeast(0L)))
-            .setDuration(220L)
-            .withEndAction(splash::remove)
+        splash.view.postDelayed(
+            { Telon.open(splash, window.decorView as ViewGroup) },
+            remaining.coerceIn(0L, splash.iconAnimationDurationMillis.coerceAtLeast(0L)),
+        )
     }
 }

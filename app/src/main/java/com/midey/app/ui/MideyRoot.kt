@@ -1,7 +1,10 @@
 package com.midey.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +62,8 @@ import com.midey.app.ui.turnos.TurnosScreen
 import com.midey.app.ui.turnos.TurnosViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.merge
+
+private const val TAB_MILLIS = 320
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     Registro("Registro", Icons.Rounded.CalendarMonth),
@@ -93,7 +99,7 @@ fun MideyRoot(
     LaunchedEffect(registro) { registro.openings.collect { tab = Tab.Registro } }
     LaunchedEffect(registro, turnos) {
         merge(registro.messages, turnos.messages).collectLatest { message ->
-            val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Long)
+            val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) message.undo()
         }
     }
@@ -102,7 +108,7 @@ fun MideyRoot(
         val wide = maxWidth >= 600.dp
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar) { Aviso(it) } },
             // En la ranura del Scaffold, el aviso de "Deshacer" sale encima del botón y no sobre él.
             floatingActionButton = { if (tab == Tab.Turnos) NewShiftButton(turnos) },
             bottomBar = {
@@ -135,7 +141,17 @@ fun MideyRoot(
                         )
                     }
                 }
-                Crossfade(tab, Modifier.weight(1f), label = "pestaña") { current ->
+                AnimatedContent(
+                    tab,
+                    Modifier.weight(1f).clipToBounds(),
+                    transitionSpec = {
+                        // Se avanza hacia la derecha y se vuelve hacia la izquierda, en el orden de la barra.
+                        val direction = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
+                        slideIntoContainer(direction, tween(TAB_MILLIS)) togetherWith
+                            slideOutOfContainer(direction, tween(TAB_MILLIS)) using null
+                    },
+                    label = "pestaña",
+                ) { current ->
                     val state by registro.state.collectAsStateWithLifecycle()
                     val shifts by turnos.shifts.collectAsStateWithLifecycle()
                     val preferences by settings.settings.collectAsStateWithLifecycle()

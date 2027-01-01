@@ -10,7 +10,6 @@ import com.midey.app.domain.Money
 import com.midey.app.domain.MonthSummary
 import com.midey.app.domain.previousShortage
 import com.midey.app.domain.suggestedDay
-import com.midey.app.ui.longLabel
 import com.midey.app.ui.weekday
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -187,7 +186,7 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
         val day = focus.value?.day ?: return
         viewModelScope.launch {
             val id = dao.markDayOff(day.toEpochDay()) ?: return@launch
-            _messages.send(UndoMessage("${day.weekday().replaceFirstChar(Char::uppercase)} ${day.dayOfMonth}: no trabajado") { dao.deleteEntry(id) })
+            _messages.send(UndoMessage("${day.shortName()}: no trabajado") { dao.deleteEntry(id) })
         }
     }
 
@@ -196,7 +195,7 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
         viewModelScope.launch {
             dao.deleteEntry(entry.id)
             _messages.send(
-                UndoMessage("Registro del ${entry.date.longLabel()} eliminado") {
+                UndoMessage("${entry.date.shortName()}: eliminado") {
                     // Si entretanto el día se volvió a registrar, no se duplica un día no trabajado.
                     if (entry.worked) dao.saveWorked(entry) else dao.markDayOff(entry.epochDay)
                 },
@@ -210,3 +209,6 @@ fun RegistroState.availableShifts(): List<Shift> {
     val used = dayEntries.mapNotNull { it.entry.shiftId }
     return shifts.filter { !it.archived && it.id !in used }
 }
+
+/** "Jueves 31": basta para reconocer el día en un aviso breve. */
+private fun LocalDate.shortName() = "${weekday().replaceFirstChar(Char::uppercase)} $dayOfMonth"
