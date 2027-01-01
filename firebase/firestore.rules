@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada persona solo lee y escribe lo suyo. Todo lo demás queda cerrado.
+    match /usuarios/{uid}/datos/{id} {
+      function propio() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function valido() {
+        let d = request.resource.data;
+        return d.subido == request.time
+          && d.actualizado is int
+          && d.inicio is int && d.fin is int
+          && ((d.tipo == 'turno' && d.size() == 8
+                && d.nombre is string && d.nombre.size() <= 60
+                && d.color is int && d.archivado is bool)
+            || (d.tipo == 'registro' && d.size() == 11
+                && d.dia is int && d.caja is int
+                && (d.turno == null || (d.turno is string && d.turno.size() <= 60))
+                && d.extra is bool && d.feriado is bool && d.borrado is bool));
+      }
+      allow read: if propio();
+      allow create: if propio() && valido();
+      // Un teléfono que estuvo sin conexión no puede pisar un cambio más reciente.
+      allow update: if propio() && valido() && request.resource.data.actualizado >= resource.data.actualizado;
+    }
+  }
+}

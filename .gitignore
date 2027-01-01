@@ -6,6 +6,8 @@
 build/
 captures/
 local.properties
+google-services.json
+*-debug.log
 *.jks
 *.keystore
 .DS_Store
