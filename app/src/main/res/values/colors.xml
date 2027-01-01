@@ -1,7 +1,3 @@
 <resources>
     <color name="window_background">#EEF1F7</color>
-    <color name="ic_launcher_background">#17203A</color>
-    <color name="splash_day">#FFC94D</color>
-    <color name="splash_night">#3F4FBF</color>
-    <color name="splash_rest">#75809A</color>
 </resources>
