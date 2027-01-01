@@ -11,9 +11,10 @@ App Android para trabajadores de caja: qué días trabajaste, en qué turno y cu
 - **Resumen:** faltante acumulado y comparación con el mes anterior, gráfico de caja por día, días, horas y reparto por turno. Se puede compartir en PDF.
 - **Turnos:** crea los tuyos con nombre, horario y color. Cambiarlos o eliminarlos no altera los días ya registrados.
 - **Recordatorio:** opcional. Avisa al terminar un turno si falta anotar la caja.
-- **Configuración:** tema claro, oscuro o del sistema, moneda y recordatorio.
+- **Cuenta:** opcional, con usuario y contraseña. Guarda turnos y registros en la nube y los recupera al reinstalar la app o cambiar de teléfono. Cada persona ve solo lo suyo.
+- **Configuración:** cuenta, tema claro, oscuro o del sistema, moneda y recordatorio. El tema, la moneda y el recordatorio se guardan solo en el teléfono.
 
-Funciona sin cuenta y sin internet.
+Funciona sin cuenta y sin internet. Con cuenta, los cambios hechos sin conexión se suben al recuperarla. Para iniciar o cerrar sesión sí hace falta conexión.
 
 ## Abrir el proyecto
 
@@ -25,6 +26,21 @@ Necesitas Android Studio con el SDK de Android 37.1. Abre la carpeta y ejecuta l
 ./gradlew connectedDebugAndroidTest # base de datos, con un dispositivo conectado
 ```
 
+## Nube (Firebase)
+
+Usa Authentication y Firestore en el plan gratuito. Sin `app/google-services.json`, que no está en el repositorio, la app compila y funciona sin cuenta. Para obtenerlo, desde la carpeta `firebase` y con la CLI de Firebase:
+
+```powershell
+firebase apps:sdkconfig ANDROID --out ../app/google-services.json --project ID_DEL_PROYECTO
+firebase deploy --project ID_DEL_PROYECTO   # reglas de privacidad y acceso con contraseña
+```
+
+**Crear un usuario:** en la consola de Firebase, Authentication > Usuarios > Agregar usuario. El correo es `nombre@ID_DEL_PROYECTO.firebaseapp.com`; en la app basta con escribir `nombre`. Ese correo no recibe mensajes: quien olvide la contraseña necesita que el administrador le cree otra cuenta, así que conviene anotarla. No borres un usuario con datos: al volver a crearlo recibe otro identificador y deja de verlos.
+
+**Registro cerrado:** en Authentication > Configuración > Acciones del usuario, desactiva la creación de cuentas para que solo el administrador las cree.
+
+**Probar en local:** `firebase emulators:start --only auth,firestore --project ID_DEL_PROYECTO` y `./gradlew assembleDebug "-PfirebaseEmulator=10.0.2.2"`.
+
 ## Publicar una versión
 
 `./gradlew assembleRelease` firma el APK con la clave descrita en `~/Android/claves/midey.properties` (`storeFile`, `storePassword` y `keyAlias`), o en el archivo que indique `MIDEY_SIGNING_FILE`. Todas las versiones deben usar la misma clave. Sube `versionCode` en cada una.
@@ -34,5 +50,5 @@ Necesitas Android Studio con el SDK de Android 37.1. Abre la carpeta y ejecuta l
 Kotlin, Jetpack Compose (Material 3) y Room, en `app/src/main/java/com/midey/app`:
 
 - `domain`: reglas puras (horarios, dinero, resumen del mes).
-- `data`: base de datos y preferencias.
+- `data`: base de datos, preferencias y copia en la nube. El teléfono es siempre la fuente de lo que se ve; `CloudAccount` sube los cambios e incorpora los de otros teléfonos (gana el más reciente).
 - `ui`: tema, navegación y una carpeta por pantalla.
