@@ -26,7 +26,7 @@ fun reminderAt(end: LocalDateTime, shifts: List<Shift>, entries: List<Entry>): R
         if (logged.isEmpty()) {
             if (shifts.none { it.time.endOn(day) > end }) return Reminder(day, null)
         } else {
-            ending.find { shift -> logged.any { it.shiftId == shift.id && it.cashCents == 0L } }
+            ending.find { shift -> logged.any { it.shiftId == shift.id && it.differences.isEmpty() } }
                 ?.let { return Reminder(day, it) }
         }
     }

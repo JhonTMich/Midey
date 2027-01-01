@@ -6,12 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -40,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -103,46 +106,12 @@ fun EntrySheet(draft: EntryDraft, viewModel: RegistroViewModel) {
 
             Text(
                 "Cierre de caja",
-                Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+                Modifier.padding(top = 20.dp, bottom = 12.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                CashResult.entries.forEachIndexed { index, result ->
-                    SegmentedButton(
-                        selected = draft.cash == result,
-                        onClick = { viewModel.updateDraft { it.copy(cash = result, amountError = false) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, CashResult.entries.size),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = colors.primary,
-                            activeContentColor = colors.onPrimary,
-                        ),
-                        icon = {},
-                        label = { Text(result.label, maxLines = 1) },
-                    )
-                }
-            }
-            AnimatedVisibility(draft.cash != CashResult.Even) {
-                val focus = remember { FocusRequester() }
-                LaunchedEffect(Unit) { if (draft.amount.isEmpty()) focus.requestFocus() }
-                OutlinedTextField(
-                    value = draft.amount,
-                    onValueChange = { text -> viewModel.updateDraft { it.copy(amount = text, amountError = false) } },
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).focusRequester(focus),
-                    label = { Text(if (draft.cash == CashResult.Over) "¿Cuánto sobró?" else "¿Cuánto faltó?") },
-                    prefix = { Text("${LocalCurrency.current} ") },
-                    placeholder = { Text("0.00") },
-                    textStyle = MaterialTheme.typography.titleLarge,
-                    isError = draft.amountError,
-                    supportingText = if (draft.amountError) {
-                        { Text("Escribe un monto mayor que 0, por ejemplo 12.50.") }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { viewModel.saveDraft() }),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                )
-            }
+            BoxFields("Efectivo", draft.cash) { change -> viewModel.updateDraft { it.copy(cash = change(it.cash)) } }
+            Spacer(Modifier.height(16.dp))
+            BoxFields("Tarjeta", draft.card) { change -> viewModel.updateDraft { it.copy(card = change(it.card)) } }
 
             Column(Modifier.padding(top = 12.dp)) {
                 SwitchRow("Turno extra", draft.isExtra) { on -> viewModel.updateDraft { it.copy(isExtra = on) } }
@@ -182,6 +151,53 @@ private fun DeleteButton(day: String, onDelete: () -> Unit) {
             },
             dismissButton = { TextButton({ confirming = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+/** Cierre de una de las dos cajas. El monto solo se pide si no cuadró. */
+@Composable
+private fun BoxFields(name: String, box: BoxDraft, onChange: ((BoxDraft) -> BoxDraft) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        Text(name, Modifier.padding(bottom = 6.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            CashResult.entries.forEachIndexed { index, result ->
+                SegmentedButton(
+                    selected = box.result == result,
+                    onClick = { onChange { it.copy(result = result, error = false) } },
+                    shape = SegmentedButtonDefaults.itemShape(index, CashResult.entries.size),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$name: ${result.label}" },
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = colors.primary,
+                        activeContentColor = colors.onPrimary,
+                    ),
+                    icon = {},
+                    label = { Text(result.label, Modifier.clearAndSetSemantics {}, maxLines = 1) },
+                )
+            }
+        }
+        AnimatedVisibility(box.result != CashResult.Even) {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { if (box.amount.isEmpty()) focus.requestFocus() }
+            val where = name.lowercase()
+            OutlinedTextField(
+                value = box.amount,
+                onValueChange = { text -> onChange { it.copy(amount = text, error = false) } },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(focus),
+                label = { Text(if (box.result == CashResult.Over) "¿Cuánto sobró en $where?" else "¿Cuánto faltó en $where?") },
+                prefix = { Text("${LocalCurrency.current} ") },
+                placeholder = { Text("0.00") },
+                textStyle = MaterialTheme.typography.titleLarge,
+                isError = box.error,
+                supportingText = if (box.error) {
+                    { Text("Escribe un monto mayor que 0, por ejemplo 12.50.") }
+                } else null,
+                // Cierra el teclado sin guardar: puede faltar la otra caja.
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+            )
+        }
     }
 }
 

@@ -15,7 +15,9 @@ service cloud.firestore {
           && ((d.tipo == 'turno' && d.size() == 8
                 && d.nombre is string && d.nombre.size() <= 60
                 && d.color is int && d.archivado is bool)
-            || (d.tipo == 'registro' && d.size() == 11
+            || (d.tipo == 'registro'
+                // Hasta la 0.2.1 la app no enviaba la tarjeta.
+                && (d.size() == 11 || (d.size() == 12 && d.tarjeta is int))
                 && d.dia is int && d.caja is int
                 && (d.turno == null || (d.turno is string && d.turno.size() <= 60))
                 && d.extra is bool && d.feriado is bool && d.borrado is bool));

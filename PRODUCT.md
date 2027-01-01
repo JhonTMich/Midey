@@ -28,7 +28,8 @@ Une el calendario de turnos con la cuenta de faltantes de caja. Un turno que cru
 - Un día puede tener más de un turno, aunque es muy raro: no debe complicar el caso normal.
 - "No trabajé" es un estado explícito, distinto de "sin registrar".
 - Un turno trabajado puede marcarse como extra, como feriado o como ambos.
-- Faltante y excedente se suman por separado: el excedente no compensa el faltante.
+- Cada turno cierra dos cajas, efectivo y tarjeta. Cada una puede cuadrar, faltar o sobrar, sin depender de la otra.
+- Faltante y excedente se suman por separado: el excedente no compensa el faltante, tampoco entre efectivo y tarjeta.
 - Moneda por defecto: soles (S/), modificable en Configuración.
 - Tema claro, oscuro o del sistema, que se elige en Configuración.
 - Funciona sin cuenta y sin internet. La cuenta es opcional y solo sirve para no perder los datos.

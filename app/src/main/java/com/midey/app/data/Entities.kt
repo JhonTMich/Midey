@@ -57,8 +57,10 @@ data class Entry(
     val shiftId: Long?,
     val startMinute: Int = 0,
     val endMinute: Int = 0,
-    /** Diferencia de caja en céntimos: negativa si faltó, positiva si sobró. */
+    /** Diferencia en efectivo, en céntimos: negativa si faltó, positiva si sobró. */
     val cashCents: Long = 0,
+    /** Diferencia en pagos con tarjeta. Es independiente: puede faltar en una y sobrar en la otra. */
+    @ColumnInfo(defaultValue = "0") val cardCents: Long = 0,
     val isExtra: Boolean = false,
     val isHoliday: Boolean = false,
     @ColumnInfo(defaultValue = "") val cloudId: String = UUID.randomUUID().toString(),

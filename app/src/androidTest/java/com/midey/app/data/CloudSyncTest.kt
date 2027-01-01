@@ -35,12 +35,13 @@ class CloudSyncTest {
     fun unTelefonoNuevoRecuperaTodoSinDuplicarTurnos() = runTest {
         val dao = first.dao()
         dao.saveShift(dao.shifts().first().first().copy(name = "Mañana"))
-        dao.saveWorked(entry(10, cash = -500))
+        dao.saveWorked(entry(10, cash = -500).copy(cardCents = 300))
         dao.markDayOff(11)
         send(first, second)
 
         assertEquals(listOf("Mañana", "Nocturno"), second.dao().shifts().first().map { it.name })
         assertEquals(listOf(-500L, 0L), days(second).map { it.entry.cashCents })
+        assertEquals(listOf(300L, 0L), days(second).map { it.entry.cardCents })
         assertEquals("Mañana", days(second).first().name)
         assertEquals(0, second.dao().pendingCount().first())
     }
@@ -90,9 +91,10 @@ class CloudSyncTest {
         }
         // Al abrirla, Room comprueba que el resultado coincide con el esquema actual.
         val updated = Room.databaseBuilder(context, MideyDatabase::class.java, "migracion.db")
-            .addMigrations(MideyDatabase.AddCloudColumns).build()
+            .addMigrations(MideyDatabase.AddCloudColumns, MideyDatabase.AddCardColumn).build()
         assertEquals(listOf("Tarde", ""), days(updated).map { it.name })
         assertEquals(-1250L, days(updated).first().entry.cashCents)
+        assertEquals(0L, days(updated).first().entry.cardCents)
         assertEquals(4, updated.dao().pendingCount().first())
         updated.close()
         context.deleteDatabase("migracion.db")

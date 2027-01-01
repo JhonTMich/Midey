@@ -46,17 +46,32 @@ data class RegistroState(
 
 enum class CashResult(val label: String) { Even("Cuadró"), Short("Faltante"), Over("Excedente") }
 
+/** Cómo cerró una de las dos cajas, tal como se escribe en el formulario. */
+data class BoxDraft(val result: CashResult = CashResult.Even, val amount: String = "", val error: Boolean = false) {
+    /** Diferencia con su signo, o null si el monto no es válido. */
+    val cents: Long? get() = if (result == CashResult.Even) 0L else {
+        Money.parseCents(amount)?.takeIf { it > 0 }?.let { if (result == CashResult.Short) -it else it }
+    }
+
+    companion object {
+        fun of(cents: Long) = when {
+            cents < 0 -> BoxDraft(CashResult.Short, Money.toInput(cents))
+            cents > 0 -> BoxDraft(CashResult.Over, Money.toInput(cents))
+            else -> BoxDraft()
+        }
+    }
+}
+
 /** Formulario de un turno trabajado. Vive en el ViewModel para sobrevivir a los giros de pantalla. */
 data class EntryDraft(
     val date: LocalDate,
     val options: List<Shift>,
     val shift: Shift,
     val original: Entry? = null,
-    val cash: CashResult = CashResult.Even,
-    val amount: String = "",
+    val cash: BoxDraft = BoxDraft(),
+    val card: BoxDraft = BoxDraft(),
     val isExtra: Boolean = false,
     val isHoliday: Boolean = false,
-    val amountError: Boolean = false,
 ) {
     /** El horario solo cambia si se elige otro turno. */
     val time get() = original?.takeIf { it.shiftId == shift.id }?.time ?: shift.time
@@ -132,18 +147,13 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
     fun editEntry(entry: EntryWithShift) {
         val current = state.value ?: return
         val shift = current.shifts.find { it.id == entry.entry.shiftId } ?: return
-        val cents = entry.entry.cashCents
         _draft.value = EntryDraft(
             date = entry.entry.date,
             options = (current.availableShifts() + shift).distinctBy { it.id }.sortedBy { it.startMinute },
             shift = shift,
             original = entry.entry,
-            cash = when {
-                cents < 0 -> CashResult.Short
-                cents > 0 -> CashResult.Over
-                else -> CashResult.Even
-            },
-            amount = if (cents == 0L) "" else Money.toInput(cents),
+            cash = BoxDraft.of(entry.entry.cashCents),
+            card = BoxDraft.of(entry.entry.cardCents),
             isExtra = entry.entry.isExtra,
             isHoliday = entry.entry.isHoliday,
         )
@@ -157,12 +167,13 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
 
     fun saveDraft() {
         val draft = _draft.value ?: return
-        val cents = when (draft.cash) {
-            CashResult.Even -> 0L
-            else -> Money.parseCents(draft.amount)?.takeIf { it > 0 }
-        }
-        if (cents == null) {
-            _draft.value = draft.copy(amountError = true)
+        val cash = draft.cash.cents
+        val card = draft.card.cents
+        if (cash == null || card == null) {
+            _draft.value = draft.copy(
+                cash = draft.cash.copy(error = cash == null),
+                card = draft.card.copy(error = card == null),
+            )
             return
         }
         _draft.value = null
@@ -174,7 +185,8 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
                     shiftId = draft.shift.id,
                     startMinute = draft.time.startMinute,
                     endMinute = draft.time.endMinute,
-                    cashCents = if (draft.cash == CashResult.Short) -cents else cents,
+                    cashCents = cash,
+                    cardCents = card,
                     isExtra = draft.isExtra,
                     isHoliday = draft.isHoliday,
                 ),

@@ -238,7 +238,7 @@ class CloudAccount(context: Context, private val dao: MideyDao, private val scop
 
     private fun CloudEntry.toCloud() = mapOf(
         "tipo" to ENTRY, "dia" to entry.epochDay, "turno" to shiftCloudId, "inicio" to entry.startMinute,
-        "fin" to entry.endMinute, "caja" to entry.cashCents, "extra" to entry.isExtra, "feriado" to entry.isHoliday,
+        "fin" to entry.endMinute, "caja" to entry.cashCents, "tarjeta" to entry.cardCents, "extra" to entry.isExtra, "feriado" to entry.isHoliday,
         "borrado" to entry.deleted, "actualizado" to entry.updatedAt, UPLOADED to FieldValue.serverTimestamp(),
     )
 
@@ -259,6 +259,8 @@ class CloudAccount(context: Context, private val dao: MideyDao, private val scop
             startMinute = row.int("inicio"),
             endMinute = row.int("fin"),
             cashCents = row.getLong("caja") ?: 0,
+            // Las versiones anteriores a la 0.2.2 no la envían.
+            cardCents = row.getLong("tarjeta") ?: 0,
             isExtra = row.getBoolean("extra") == true,
             isHoliday = row.getBoolean("feriado") == true,
             cloudId = row.id.substringAfter('-'),
@@ -280,7 +282,12 @@ class CloudAccount(context: Context, private val dao: MideyDao, private val scop
 
     private companion object {
         const val OWNER = "owner"
-        const val CURSOR = "cursor"
+
+        /**
+         * Se cambia al añadir un campo a la nube: así se vuelve a recibir todo, incluido lo que otro teléfono ya
+         * actualizado subió mientras este aún no sabía leerlo.
+         */
+        const val CURSOR = "cursor-tarjeta"
         const val SKIPPED = "skipped"
         const val SHIFT = "turno"
         const val ENTRY = "registro"
