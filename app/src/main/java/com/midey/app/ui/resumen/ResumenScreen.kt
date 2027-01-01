@@ -1,5 +1,6 @@
 package com.midey.app.ui.resumen
 
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,20 +20,25 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +47,7 @@ import com.midey.app.data.EntryWithShift
 import com.midey.app.domain.Money
 import com.midey.app.domain.cashByDay
 import com.midey.app.ui.LocalCurrency
+import com.midey.app.ui.LocalIs24Hour
 import com.midey.app.ui.MonthHeader
 import com.midey.app.ui.Panel
 import com.midey.app.ui.SectionTitle
@@ -54,6 +61,7 @@ import com.midey.app.ui.shortLabel
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 @Composable
 fun ResumenScreen(state: RegistroState, onMonthChange: (YearMonth) -> Unit, onOpenDay: (LocalDate) -> Unit) {
@@ -108,8 +116,35 @@ fun ResumenScreen(state: RegistroState, onMonthChange: (YearMonth) -> Unit, onOp
             }
 
             if (movements.isNotEmpty()) Movements(month, movements, onOpenDay)
+            if (state.byDay.isNotEmpty()) ShareButton(state)
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun ShareButton(state: RegistroState) {
+    val context = LocalContext.current
+    val currency = LocalCurrency.current
+    val is24Hour = LocalIs24Hour.current
+    val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
+    OutlinedButton(
+        onClick = {
+            sharing = true
+            scope.launch {
+                val shared = shareMonth(context, state, currency, is24Hour)
+                sharing = false
+                if (!shared) {
+                    Toast.makeText(context, "No se pudo crear el PDF. Libera espacio e inténtalo otra vez.", Toast.LENGTH_LONG).show()
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp).heightIn(min = 52.dp),
+        enabled = !sharing,
+    ) {
+        Icon(Icons.Rounded.Share, null, Modifier.size(18.dp))
+        Text("Compartir el mes en PDF", Modifier.padding(start = 8.dp))
     }
 }
 
