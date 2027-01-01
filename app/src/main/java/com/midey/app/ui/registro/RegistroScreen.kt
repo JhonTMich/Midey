@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -201,6 +202,8 @@ private fun CashCard(
             val style = MaterialTheme.typography.titleLarge
             Text(
                 Money.format(cents, LocalCurrency.current),
+                // Solo debe encoger por ancho: el alto del panel viene justo y la reduciría de más.
+                modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
                 style = style,
                 autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = style.fontSize),
                 maxLines = 1,

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -162,10 +163,13 @@ private fun DayCell(
             }
             Box(Modifier.heightIn(min = 14.dp), contentAlignment = Alignment.Center) {
                 if (shownCash != 0L) {
+                    val style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                    // Un importe cortado se leería como otro: con letra grande se reduce hasta caber.
                     Text(
                         (if (shownCash < 0) "−" else "+") + Money.compact(shownCash),
                         color = if (shownCash < 0) colors.error else colors.tertiary,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = style,
+                        autoSize = TextAutoSize.StepBased(6.sp, style.fontSize, 0.5.sp),
                         maxLines = 1,
                         softWrap = false,
                     )
