@@ -75,6 +75,10 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
     private val _messages = Channel<UndoMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    /** Cada vez que hay que traer esta pantalla al frente. */
+    private val _openings = Channel<Unit>(Channel.CONFLATED)
+    val openings = _openings.receiveAsFlow()
+
     val state: StateFlow<RegistroState?> = focus.filterNotNull().flatMapLatest { focus ->
         combine(
             dao.shifts(),
@@ -105,6 +109,12 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
 
     fun showMonth(month: YearMonth) = focus.update { current ->
         current?.let { it.copy(month = month, day = if (month == YearMonth.from(it.today)) it.today else month.atDay(1)) }
+    }
+
+    /** Abre un día desde fuera de la pantalla, por ejemplo al tocar el recordatorio. */
+    fun openDay(day: LocalDate, today: LocalDate = LocalDate.now()) {
+        focus.value = Focus(YearMonth.from(day), day, today)
+        _openings.trySend(Unit)
     }
 
     fun select(day: LocalDate) = focus.update { it?.copy(month = YearMonth.from(day), day = day) }

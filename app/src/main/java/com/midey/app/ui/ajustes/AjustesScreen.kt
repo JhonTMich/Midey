@@ -1,9 +1,16 @@
 package com.midey.app.ui.ajustes
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings as SystemSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,24 +34,30 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.midey.app.Recordatorios
 import com.midey.app.data.Currencies
 import com.midey.app.data.Settings
 import com.midey.app.data.SettingsStore
 import com.midey.app.ui.Panel
 import com.midey.app.ui.ScreenTitle
 import com.midey.app.ui.contentWidth
+import com.midey.app.ui.registro.SwitchRow
 
 private val Themes = listOf<Pair<Boolean?, String>>(false to "Claro", true to "Oscuro", null to "Sistema")
 
@@ -93,6 +106,8 @@ fun AjustesScreen(store: SettingsStore, settings: Settings) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            ReminderPanel(settings.reminder, store::setReminder)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -100,6 +115,59 @@ fun AjustesScreen(store: SettingsStore, settings: Settings) {
         CurrencySheet(settings.currency, onDismiss = { pickingCurrency = false }) {
             store.setCurrency(it)
             pickingCurrency = false
+        }
+    }
+}
+
+@Composable
+private fun ReminderPanel(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    var allowed by remember { mutableStateOf(Recordatorios.canNotify(context)) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    // El permiso puede cambiar en los ajustes del teléfono mientras la app está abierta.
+    LifecycleResumeEffect(Unit) {
+        allowed = Recordatorios.canNotify(context)
+        onPauseOrDispose {}
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        allowed = Recordatorios.canNotify(context)
+        denied = !granted
+        if (granted) onChange(true)
+    }
+    Panel {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            SwitchRow("Recordar la caja", enabled && allowed) { on ->
+                when {
+                    !on -> onChange(false)
+                    allowed -> onChange(true)
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else -> denied = true
+                }
+            }
+            Text(
+                "Un aviso al terminar tu turno si falta anotar el cierre.",
+                Modifier.padding(bottom = 8.dp),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (!allowed && (enabled || denied)) {
+                Text(
+                    "Las notificaciones de Midey están desactivadas en el teléfono.",
+                    color = colors.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    {
+                        context.startActivity(
+                            Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(SystemSettings.EXTRA_APP_PACKAGE, context.packageName),
+                        )
+                    },
+                    contentPadding = PaddingValues(0.dp),
+                ) { Text("Activar notificaciones") }
+            }
         }
     }
 }

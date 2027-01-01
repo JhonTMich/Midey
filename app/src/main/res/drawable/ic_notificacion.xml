@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El mismo cuadro del icono, en un solo color y ajustado a 24 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <group
+        android:translateX="-28"
+        android:translateY="-28">
+        <group
+            android:name="dia0"
+            android:pivotX="38"
+            android:pivotY="38">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M35,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia1"
+            android:pivotX="54"
+            android:pivotY="38">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M51,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia2"
+            android:pivotX="70"
+            android:pivotY="38">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M67,31h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia3"
+            android:pivotX="38"
+            android:pivotY="54">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M35,47h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia4"
+            android:pivotX="54"
+            android:pivotY="54">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M50,52.5h8a1.5,1.5 0 0 1 0,3h-8a1.5,1.5 0 0 1 0,-3z" />
+        </group>
+        <group
+            android:name="dia5"
+            android:pivotX="70"
+            android:pivotY="54">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M67,47h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia6"
+            android:pivotX="38"
+            android:pivotY="70">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M35,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia7"
+            android:pivotX="54"
+            android:pivotY="70">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M51,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+        <group
+            android:name="dia8"
+            android:pivotX="70"
+            android:pivotY="70">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M67,63h6a4,4 0 0 1 4,4v6a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-6a4,4 0 0 1 4,-4z" />
+        </group>
+    </group>
+</vector>

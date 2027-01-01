@@ -1,5 +1,6 @@
 package com.midey.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -8,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -16,7 +18,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.midey.app.ui.LocalCurrency
@@ -27,15 +28,20 @@ import com.midey.app.ui.theme.MideyTheme
 import com.midey.app.ui.turnos.TurnosViewModel
 
 class MainActivity : ComponentActivity() {
+    private val factory = viewModelFactory {
+        initializer { RegistroViewModel((application as MideyApp).dao) }
+        initializer { TurnosViewModel((application as MideyApp).dao) }
+    }
+    private val registro: RegistroViewModel by viewModels { factory }
+    private val turnos: TurnosViewModel by viewModels { factory }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setOnExitAnimationListener(::leaveSplash)
         val app = application as MideyApp
-        val factory = viewModelFactory {
-            initializer { RegistroViewModel(app.dao) }
-            initializer { TurnosViewModel(app.dao) }
-        }
+        // Al recrear la actividad, el aviso que la abrió ya se atendió.
+        if (savedInstanceState == null) openReminder(intent)
         setContent {
             val settings by app.settings.settings.collectAsStateWithLifecycle()
             val dark = settings.darkTheme ?: isSystemInDarkTheme()
@@ -51,10 +57,19 @@ class MainActivity : ComponentActivity() {
                     LocalIs24Hour provides DateFormat.is24HourFormat(this),
                     LocalCurrency provides settings.currency,
                 ) {
-                    MideyRoot(viewModel(factory = factory), viewModel(factory = factory), app.settings)
+                    MideyRoot(registro, turnos, app.settings)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openReminder(intent)
+    }
+
+    private fun openReminder(intent: Intent) {
+        Recordatorios.dayOf(intent)?.let { registro.openDay(it) }
     }
 
     /** Deja terminar la animación del icono y descubre la app con un fundido breve. */

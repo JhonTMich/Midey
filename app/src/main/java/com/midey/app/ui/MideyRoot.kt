@@ -74,6 +74,7 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
         registro.onResume()
         onPauseOrDispose {}
     }
+    LaunchedEffect(registro) { registro.openings.collect { tab = Tab.Registro } }
     LaunchedEffect(registro, turnos) {
         merge(registro.messages, turnos.messages).collectLatest { message ->
             val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Long)

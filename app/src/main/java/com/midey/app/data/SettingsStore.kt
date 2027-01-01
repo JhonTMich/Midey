@@ -24,6 +24,8 @@ data class Settings(
     /** null: se sigue el tema del sistema. */
     val darkTheme: Boolean?,
     val currency: String,
+    /** Avisar al terminar un turno si falta anotar la caja. */
+    val reminder: Boolean,
 )
 
 /** Preferencias leídas de forma síncrona para que el primer cuadro ya salga con el tema correcto. */
@@ -34,6 +36,7 @@ class SettingsStore(private val context: Context) {
         Settings(
             darkTheme = if (prefs.contains(DARK)) prefs.getBoolean(DARK, false) else null,
             currency = prefs.getString(CURRENCY, null) ?: Currencies.first().symbol,
+            reminder = prefs.getBoolean(REMINDER, false),
         ),
     )
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -59,8 +62,14 @@ class SettingsStore(private val context: Context) {
         _settings.update { it.copy(currency = symbol) }
     }
 
+    fun setReminder(on: Boolean) {
+        prefs.edit().putBoolean(REMINDER, on).apply()
+        _settings.update { it.copy(reminder = on) }
+    }
+
     private companion object {
         const val DARK = "dark_theme"
         const val CURRENCY = "currency"
+        const val REMINDER = "reminder"
     }
 }
