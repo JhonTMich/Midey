@@ -198,7 +198,7 @@ private val DefaultShifts = listOf(
     Shift(name = "Nocturno", startMinute = 1140, endMinute = 420, colorIndex = 1, cloudId = "nocturno"),
 )
 
-@Database(entities = [Shift::class, Entry::class], version = 2)
+@Database(entities = [Shift::class, Entry::class], version = 3)
 abstract class MideyDatabase : RoomDatabase() {
     abstract fun dao(): MideyDao
 
@@ -206,7 +206,7 @@ abstract class MideyDatabase : RoomDatabase() {
         fun create(context: Context): MideyDatabase =
             Room.databaseBuilder(context, MideyDatabase::class.java, "midey.db")
                 .addCallback(SeedShifts)
-                .addMigrations(AddCloudColumns)
+                .addMigrations(AddCloudColumns, AddCardColumn)
                 .build()
     }
 
@@ -217,6 +217,12 @@ abstract class MideyDatabase : RoomDatabase() {
                 arrayOf<Any>(it.name, it.startMinute, it.endMinute, it.colorIndex, it.cloudId),
             )
         }
+    }
+
+    /** Hasta la versión 2 había una sola diferencia por turno: se conserva como efectivo. */
+    object AddCardColumn : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) =
+            db.execSQL("ALTER TABLE entries ADD COLUMN cardCents INTEGER NOT NULL DEFAULT 0")
     }
 
     /** Prepara los registros que ya había para poder subirlos. */
