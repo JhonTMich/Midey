@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -29,7 +30,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -149,12 +154,34 @@ fun EntrySheet(draft: EntryDraft, viewModel: RegistroViewModel) {
                 Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp),
             ) { Text(if (draft.original == null) "Guardar turno" else "Guardar cambios") }
             draft.original?.let { original ->
-                TextButton(
-                    { viewModel.delete(original) },
-                    Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
-                ) { Text("Eliminar registro", color = colors.error) }
+                DeleteButton(draft.date.longLabel()) { viewModel.delete(original) }
             }
         }
+    }
+}
+
+/** Pide confirmar antes de eliminar. */
+@Composable
+private fun DeleteButton(day: String, onDelete: () -> Unit) {
+    val error = MaterialTheme.colorScheme.error
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    TextButton(
+        { confirming = true },
+        Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp),
+    ) { Text("Eliminar registro", color = error) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text("¿Eliminar este registro?") },
+            text = { Text("Se borrarán el turno y el cierre de caja del $day.") },
+            confirmButton = {
+                TextButton({
+                    confirming = false
+                    onDelete()
+                }) { Text("Eliminar", color = error) }
+            },
+            dismissButton = { TextButton({ confirming = false }) { Text("Cancelar") } },
+        )
     }
 }
 
