@@ -1,5 +1,6 @@
 package com.midey.app.ui.turnos
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,7 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +58,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.midey.app.data.Shift
+import com.midey.app.domain.MINUTES_PER_DAY
 import com.midey.app.domain.ShiftTime
 import com.midey.app.ui.LocalIs24Hour
 import com.midey.app.ui.Panel
@@ -78,15 +84,17 @@ fun TurnosScreen(shifts: List<Shift>, viewModel: TurnosViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Panel {
-                if (shifts.isEmpty()) {
+            if (shifts.isEmpty()) {
+                Panel {
                     Text(
                         "Crea tu primer turno con su hora de inicio y de fin. Después lo eliges en Registro al anotar tu día.",
                         Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
-                shifts.forEach { ShiftRow(it) { viewModel.edit(it) } }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                shifts.forEach { shift -> Panel { ShiftRow(shift) { viewModel.edit(shift) } } }
             }
         }
     }
@@ -108,19 +116,52 @@ fun NewShiftButton(viewModel: TurnosViewModel) {
 @Composable
 private fun ShiftRow(shift: Shift, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Editar", onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Editar", onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ShiftBlock(shift.name, shift.colorIndex, size = 48.dp)
-        Column(Modifier.weight(1f)) {
-            Text(shift.name, style = MaterialTheme.typography.titleMedium)
-            Text(shift.time.label(LocalIs24Hour.current), color = muted, style = MaterialTheme.typography.bodyMedium)
-            Text(durationText(shift.time), color = muted, style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ShiftBlock(shift.name, shift.colorIndex, size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(shift.name, style = MaterialTheme.typography.titleMedium)
+                Text(shift.time.label(LocalIs24Hour.current), color = muted, style = MaterialTheme.typography.bodyMedium)
+                Text(durationText(shift.time), color = muted, style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = muted)
         }
-        Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = muted)
+        DayBar(shift.time, MideyColors.shift(shift.colorIndex).fill)
+    }
+}
+
+/** El turno sobre las 24 horas del día. Si cruza la medianoche, sale por la derecha y entra por la izquierda. */
+@Composable
+private fun DayBar(time: ShiftTime, color: Color) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val is24Hour = LocalIs24Hour.current
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)) {
+            drawRect(track)
+            fun segment(from: Int, to: Int) = drawRect(
+                color,
+                Offset(size.width * from / MINUTES_PER_DAY, 0f),
+                Size(size.width * (to - from) / MINUTES_PER_DAY, size.height),
+            )
+            if (time.crossesMidnight) {
+                segment(time.startMinute, MINUTES_PER_DAY)
+                segment(0, time.endMinute)
+            } else {
+                segment(time.startMinute, time.endMinute)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            listOf(0, MINUTES_PER_DAY / 2, 0).forEach {
+                Text(
+                    timeLabel(it, is24Hour),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
     }
 }
 
