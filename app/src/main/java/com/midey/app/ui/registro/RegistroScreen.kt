@@ -76,7 +76,6 @@ import com.midey.app.ui.contentWidth
 import com.midey.app.ui.count
 import com.midey.app.ui.label
 import com.midey.app.ui.longLabel
-import com.midey.app.ui.weekday
 import java.time.YearMonth
 
 @Composable
@@ -93,7 +92,7 @@ fun RegistroScreen(
         Spacer(Modifier.height(16.dp))
         Panel {
             SwipeableCalendar(state, viewModel)
-            PendingHint(state, viewModel)
+            PendingHint(state)
         }
     }
     val day: @Composable () -> Unit = { DayPanel(state, viewModel, onCreateShift) }
@@ -402,29 +401,25 @@ private fun DayOffRow(onRemove: () -> Unit) {
     }
 }
 
-/** Para quien se pone al día: lleva al primer día sin registrar. */
+/** Cuántos días quedan sin registrar, con la marca que llevan en el calendario. */
 @Composable
-private fun PendingHint(state: RegistroState, viewModel: RegistroViewModel) {
-    val pending = state.summary.pendingDays.filter { it != state.focus.day }
-    if (pending.isEmpty()) return
+private fun PendingHint(state: RegistroState) {
+    val pending = state.summary.pendingDays.size
+    if (pending == 0) return
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 2.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // La misma marca que llevan esos días en el calendario.
         Box(
             Modifier.size(14.dp)
                 .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp)),
         )
         Text(
-            count(pending.size, "día sin registrar", "días sin registrar"),
+            count(pending, "día sin registrar", "días sin registrar"),
             Modifier.weight(1f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
-        TextButton({ viewModel.select(pending.first()) }) {
-            Text("Ir al ${pending.first().weekday()} ${pending.first().dayOfMonth}")
-        }
     }
 }
