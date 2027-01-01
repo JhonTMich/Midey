@@ -63,7 +63,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: SettingsStore, dark: Boolean) {
+fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: SettingsStore) {
     var tab by rememberSaveable { mutableStateOf(Tab.Registro) }
     val snackbar = remember { SnackbarHostState() }
     val labelSize = MaterialTheme.typography.labelMedium.fontSize
@@ -74,6 +74,7 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
         registro.onResume()
         onPauseOrDispose {}
     }
+    LaunchedEffect(registro) { registro.openings.collect { tab = Tab.Registro } }
     LaunchedEffect(registro, turnos) {
         merge(registro.messages, turnos.messages).collectLatest { message ->
             val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Long)
@@ -121,7 +122,7 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
                 Crossfade(tab, Modifier.weight(1f), label = "pestaña") { current ->
                     val state by registro.state.collectAsStateWithLifecycle()
                     val shifts by turnos.shifts.collectAsStateWithLifecycle()
-                    val currency by settings.settings.collectAsStateWithLifecycle()
+                    val preferences by settings.settings.collectAsStateWithLifecycle()
                     Box(Modifier.fillMaxSize()) {
                         when (current) {
                             Tab.Registro -> state?.let {
@@ -136,13 +137,13 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
                                 )
                             }
                             Tab.Resumen -> state?.let {
-                                ResumenScreen(it, registro::changeMonth) { day ->
+                                ResumenScreen(it, registro::showMonth) { day ->
                                     registro.select(day)
                                     tab = Tab.Registro
                                 }
                             }
                             Tab.Turnos -> shifts?.let { TurnosScreen(it, turnos) }
-                            Tab.Ajustes -> AjustesScreen(settings, dark, currency.currency)
+                            Tab.Ajustes -> AjustesScreen(settings, preferences)
                         }
                     }
                 }

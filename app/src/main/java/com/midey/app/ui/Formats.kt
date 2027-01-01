@@ -11,6 +11,8 @@ private val DayFormat = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Spanish)
 private val ShortDayFormat = DateTimeFormatter.ofPattern("EEE d", Spanish)
 private val WeekdayFormat = DateTimeFormatter.ofPattern("EEEE", Spanish)
 private val MonthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Spanish)
+private val ShortMonthFormat = DateTimeFormatter.ofPattern("LLL", Spanish)
+private val MonthNameFormat = DateTimeFormatter.ofPattern("LLLL", Spanish)
 
 fun String.capitalized(): String = replaceFirstChar { it.titlecase(Spanish) }
 
@@ -18,6 +20,8 @@ fun LocalDate.longLabel(): String = format(DayFormat)
 fun LocalDate.shortLabel(): String = format(ShortDayFormat).replace(".", "").capitalized()
 fun LocalDate.weekday(): String = format(WeekdayFormat)
 fun YearMonth.label(): String = format(MonthFormat).capitalized()
+fun YearMonth.shortLabel(): String = format(ShortMonthFormat).replace(".", "").capitalized()
+fun YearMonth.monthName(): String = format(MonthNameFormat).lowercase(Spanish)
 
 fun timeLabel(minute: Int, is24Hour: Boolean): String {
     val hour = minute / 60

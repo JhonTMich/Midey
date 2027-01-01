@@ -101,8 +101,8 @@ private val Dark = darkColorScheme(
 data class ShiftColor(val name: String, val fill: Color, val content: Color)
 
 private val LightShifts = listOf(
-    ShiftColor("Ámbar", Color(0xFFFFC94D), Color(0xFF3A2600)),
-    ShiftColor("Índigo", Color(0xFF3F4FBF), Color(0xFFFFFFFF)),
+    ShiftColor("Menta", Color(0xFF86D0C4), Color(0xFF06312C)),
+    ShiftColor("Violeta", Color(0xFF6A55B5), Color(0xFFFFFFFF)),
     ShiftColor("Coral", Color(0xFFF58A6B), Color(0xFF3B1006)),
     ShiftColor("Turquesa", Color(0xFF0F766E), Color(0xFFFFFFFF)),
     ShiftColor("Celeste", Color(0xFF7CC4F5), Color(0xFF06283D)),
@@ -112,10 +112,10 @@ private val LightShifts = listOf(
 )
 
 private val DarkShifts = listOf(
-    ShiftColor("Ámbar", Color(0xFFF0B93A), Color(0xFF2E1E00)),
-    ShiftColor("Índigo", Color(0xFF8C9BFF), Color(0xFF0C1238)),
+    ShiftColor("Menta", Color(0xFF6FBFB2), Color(0xFF04251F)),
+    ShiftColor("Violeta", Color(0xFF9C8BE8), Color(0xFF160B3D)),
     ShiftColor("Coral", Color(0xFFFF9E82), Color(0xFF3B1006)),
-    ShiftColor("Turquesa", Color(0xFF4FC1B6), Color(0xFF002B28)),
+    ShiftColor("Turquesa", Color(0xFF237A73), Color(0xFFFFFFFF)),
     ShiftColor("Celeste", Color(0xFF7CC4F5), Color(0xFF06283D)),
     ShiftColor("Ciruela", Color(0xFFD88FCF), Color(0xFF35082F)),
     ShiftColor("Lima", Color(0xFFB5D86A), Color(0xFF1E2B00)),

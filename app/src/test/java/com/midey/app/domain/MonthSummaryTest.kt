@@ -53,4 +53,20 @@ class MonthSummaryTest {
         assertEquals(listOf(5), summary(worked(4), first = month.atDay(4)).pendingDays.map { it.dayOfMonth })
         assertEquals(emptyList<LocalDate>(), summary(first = null).pendingDays)
     }
+
+    @Test
+    fun `la caja por dia no compensa un doble turno`() {
+        assertEquals(
+            listOf(DayCash(month.atDay(2), 300, 500), DayCash(month.atDay(4), 100, 0)),
+            cashByDay(listOf(worked(4, -100), worked(1), worked(2, -300), worked(2, 500, shift = 2), off(3))),
+        )
+    }
+
+    @Test
+    fun `el mes en curso se compara con el anterior a la misma fecha`() {
+        val previous = listOf(worked(2, -1000), worked(6, -500), worked(7, -9000), worked(3, 4000))
+        assertEquals(1500L, previousShortage(month, previous, today))
+        assertEquals(10500L, previousShortage(month, previous, today.plusMonths(2)))
+        assertEquals(null, previousShortage(month, listOf(worked(7, -9000)), today))
+    }
 }

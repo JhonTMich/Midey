@@ -1,21 +1,14 @@
 package com.midey.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,11 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.midey.app.ui.theme.MideyColors
-import java.time.YearMonth
 
 /** Formato de hora del teléfono (12 o 24 horas). */
 val LocalIs24Hour = staticCompositionLocalOf { false }
@@ -42,23 +33,6 @@ val LocalCurrency = staticCompositionLocalOf { "S/" }
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-    }
-}
-
-@Composable
-fun MonthHeader(month: YearMonth, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            month.label(),
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        IconButton(onClick = { onChange(-1) }) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Mes anterior")
-        }
-        IconButton(onClick = { onChange(1) }) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Mes siguiente")
-        }
     }
 }
 
@@ -98,19 +72,6 @@ fun Tag(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         style = MaterialTheme.typography.labelMedium,
     )
-}
-
-@Composable
-fun LabeledValue(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 @Composable

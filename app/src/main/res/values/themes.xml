@@ -2,4 +2,12 @@
     <style name="Theme.Midey" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- Pantalla de arranque. Al terminar, la actividad pasa a Theme.Midey. -->
+    <style name="Theme.Midey.Inicio" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimationDuration">660</item>
+        <item name="postSplashScreenTheme">@style/Theme.Midey</item>
+    </style>
 </resources>

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aparece la hoja, se marcan los turnos y sale el número. Dura 660 ms: ver windowSplashScreenAnimationDuration. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group
+                android:name="fondo"
+                android:pivotX="54"
+                android:pivotY="54.5"
+                android:scaleX="0"
+                android:scaleY="0">
+                <path android:pathData="M42,26h24a16,16 0 0 1 16,16v24a16,16 0 0 1 -16,16h-24a16,16 0 0 1 -16,-16v-24a16,16 0 0 1 16,-16z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:endColor="#1B8CF5"
+                            android:endX="54"
+                            android:endY="82"
+                            android:startColor="#1BE3C9"
+                            android:startX="54"
+                            android:startY="26"
+                            android:type="linear" />
+                    </aapt:attr>
+                </path>
+                <group
+                    android:pivotX="54"
+                    android:pivotY="54.5"
+                    android:scaleX="0.8"
+                    android:scaleY="0.8">
+                <group
+                    android:name="hoja"
+                    android:pivotX="54"
+                    android:pivotY="54.5"
+                    android:scaleX="0"
+                    android:scaleY="0">
+                    <path
+                        android:fillColor="#C4F5FC"
+                        android:pathData="M38.5,34h1.6a3.2,3.2 0 0 0 6.4,0h4.3a3.2,3.2 0 0 0 6.4,0h4.3a3.2,3.2 0 0 0 6.4,0h1.6a7,7 0 0 1 7,7v1.5h-45v-1.5a7,7 0 0 1 7,-7z" />
+                    <path
+                        android:fillColor="#FFFFFF"
+                        android:pathData="M31.5,42.5h45v20.5l-12,12h-26a7,7 0 0 1 -7,-7z" />
+                    <path
+                        android:fillColor="#C4F5FC"
+                        android:pathData="M64.5,75v-7a5,5 0 0 1 5,-5h7z" />
+                    <group
+                        android:name="marca0"
+                        android:pivotX="46"
+                        android:pivotY="47.5"
+                        android:scaleX="0"
+                        android:scaleY="0">
+                        <path
+                            android:fillColor="#3DBBA9"
+                            android:pathData="M44.5,46h3a1.5,1.5 0 0 1 0,3h-3a1.5,1.5 0 0 1 0,-3z" />
+                    </group>
+                    <group
+                        android:name="marca1"
+                        android:pivotX="54"
+                        android:pivotY="47.5"
+                        android:scaleX="0"
+                        android:scaleY="0">
+                        <path
+                            android:fillColor="#6A55B5"
+                            android:pathData="M52.5,46h3a1.5,1.5 0 0 1 0,3h-3a1.5,1.5 0 0 1 0,-3z" />
+                    </group>
+                    <group
+                        android:name="marca2"
+                        android:pivotX="62"
+                        android:pivotY="47.5"
+                        android:scaleX="0"
+                        android:scaleY="0">
+                        <path
+                            android:fillColor="#E5483D"
+                            android:pathData="M60.5,46h3a1.5,1.5 0 0 1 0,3h-3a1.5,1.5 0 0 1 0,-3z" />
+                    </group>
+                    <group
+                        android:name="numero"
+                        android:pivotX="54"
+                        android:pivotY="61"
+                        android:scaleX="0"
+                        android:scaleY="0">
+                        <path
+                            android:pathData="M43.5,54.8h8.2l-4.6,5c3.6,0 5.6,1.8 5.6,4c0,2.4 -2,3.9 -4.7,3.9c-2,0 -3.6,-0.8 -4.6,-2.2"
+                            android:strokeWidth="3.6"
+                            android:strokeColor="#17203A"
+                            android:strokeLineJoin="round" />
+                        <path
+                            android:fillColor="#17203A"
+                            android:pathData="M57,56.2l4.2,-3.2h2v16.5h-3.7v-11.9l-2.5,1.8z" />
+                    </group>
+                </group>
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="fondo">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="0"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="0"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="hoja">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="120"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="260"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="120"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="marca0">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="300"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="300"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="marca1">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="360"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="360"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="marca2">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="420"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="180"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="420"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="numero">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="220"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleX"
+                    android:startOffset="440"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+                <objectAnimator
+                    android:duration="220"
+                    android:interpolator="@android:interpolator/decelerate_cubic"
+                    android:propertyName="scaleY"
+                    android:startOffset="440"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:valueType="floatType" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

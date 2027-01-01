@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El icono en un solo color, ajustado a 24 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
+    <group
+        android:translateX="-29"
+        android:translateY="-29.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M38.5,34h1.6a3.2,3.2 0 0 0 6.4,0h4.3a3.2,3.2 0 0 0 6.4,0h4.3a3.2,3.2 0 0 0 6.4,0h1.6a7,7 0 0 1 7,7v1.5h-45v-1.5a7,7 0 0 1 7,-7z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M31.5,45h45v18l-12,12h-26a7,7 0 0 1 -7,-7zM39,49.5h6v7h-6zM51,49.5h6v7h-6zM63,49.5h6v7h-6zM39,61.0h6v7h-6zM51,61.0h6v7h-6z" />
+    </group>
+</vector>
