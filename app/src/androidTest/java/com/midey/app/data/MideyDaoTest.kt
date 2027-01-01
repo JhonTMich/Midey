@@ -22,7 +22,7 @@ class MideyDaoTest {
     fun open() {
         db = Room.inMemoryDatabaseBuilder(
             InstrumentationRegistry.getInstrumentation().targetContext, MideyDatabase::class.java,
-        ).addCallback(MideyDatabase.DefaultShifts).build()
+        ).addCallback(MideyDatabase.SeedShifts).build()
     }
 
     @After

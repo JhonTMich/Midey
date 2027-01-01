@@ -31,7 +31,7 @@ Une el calendario de turnos con la cuenta de faltantes de caja. Un turno que cru
 - Faltante y excedente se suman por separado: el excedente no compensa el faltante.
 - Moneda por defecto: soles (S/), modificable en Configuración.
 - Tema claro, oscuro o del sistema, que se elige en Configuración.
-- Funciona sin cuenta, sin servidor y sin internet.
+- Funciona sin cuenta y sin internet. La cuenta es opcional y solo sirve para no perder los datos.
 
 ## Brand Commitments
 
