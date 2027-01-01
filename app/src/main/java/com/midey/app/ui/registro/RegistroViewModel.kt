@@ -165,8 +165,9 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
         _draft.value = null
     }
 
-    fun saveDraft() {
-        val draft = _draft.value ?: return
+    /** Guarda el turno, o señala los montos que faltan y devuelve false. El formulario lo cierra [closeDraft]. */
+    fun saveDraft(): Boolean {
+        val draft = _draft.value ?: return false
         val cash = draft.cash.cents
         val card = draft.card.cents
         if (cash == null || card == null) {
@@ -174,9 +175,8 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
                 cash = draft.cash.copy(error = cash == null),
                 card = draft.card.copy(error = card == null),
             )
-            return
+            return false
         }
-        _draft.value = null
         viewModelScope.launch {
             dao.saveWorked(
                 Entry(
@@ -192,6 +192,7 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
                 ),
             )
         }
+        return true
     }
 
     fun markDayOff() {
@@ -203,7 +204,6 @@ class RegistroViewModel(private val dao: MideyDao) : ViewModel() {
     }
 
     fun delete(entry: Entry) {
-        _draft.value = null
         viewModelScope.launch {
             dao.deleteEntry(entry.id)
             _messages.send(
