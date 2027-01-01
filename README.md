@@ -12,7 +12,7 @@ App Android para trabajadores de caja: qué días trabajaste, en qué turno y cu
 - **Turnos:** crea los tuyos con nombre, horario y color. Cambiarlos o eliminarlos no altera los días ya registrados.
 - **Recordatorio:** opcional. Avisa al terminar un turno si falta anotar la caja.
 - **Cuenta:** opcional, con usuario y contraseña. Guarda turnos y registros en la nube y los recupera al reinstalar la app o cambiar de teléfono. Cada persona ve solo lo suyo.
-- **Actualizaciones:** al abrirse con internet, busca la última versión publicada en GitHub y ofrece descargarla.
+- **Actualizaciones:** al abrirse con internet, busca la última versión publicada en GitHub. Si aceptas, la descarga y abre el instalador; Android pide confirmarlo.
 - **Configuración:** cuenta, tema claro, oscuro o del sistema, moneda y recordatorio. El tema, la moneda y el recordatorio se guardan solo en el teléfono.
 
 Funciona sin cuenta y sin internet. Con cuenta, los cambios hechos sin conexión se suben al recuperarla. Para iniciar o cerrar sesión sí hace falta conexión.
