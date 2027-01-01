@@ -93,7 +93,7 @@ fun MideyRoot(
     LaunchedEffect(registro) { registro.openings.collect { tab = Tab.Registro } }
     LaunchedEffect(registro, turnos) {
         merge(registro.messages, turnos.messages).collectLatest { message ->
-            val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Long)
+            val result = snackbar.showSnackbar(message.text, "Deshacer", duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) message.undo()
         }
     }
@@ -102,7 +102,7 @@ fun MideyRoot(
         val wide = maxWidth >= 600.dp
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar) { Aviso(it) } },
             // En la ranura del Scaffold, el aviso de "Deshacer" sale encima del botón y no sobre él.
             floatingActionButton = { if (tab == Tab.Turnos) NewShiftButton(turnos) },
             bottomBar = {
