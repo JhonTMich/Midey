@@ -56,8 +56,10 @@ import com.midey.app.data.CloudState
 import com.midey.app.data.Currencies
 import com.midey.app.data.Settings
 import com.midey.app.data.SettingsStore
+import com.midey.app.data.Updates
 import com.midey.app.ui.Panel
 import com.midey.app.ui.ScreenTitle
+import com.midey.app.ui.actualizar.UpdatePanel
 import com.midey.app.ui.contentWidth
 import com.midey.app.ui.cuenta.AccountPanel
 import com.midey.app.ui.registro.SwitchRow
@@ -65,7 +67,13 @@ import com.midey.app.ui.registro.SwitchRow
 private val Themes = listOf<Pair<Boolean?, String>>(false to "Claro", true to "Oscuro", null to "Sistema")
 
 @Composable
-fun AjustesScreen(store: SettingsStore, settings: Settings, account: CloudAccount?, cloud: CloudState?) {
+fun AjustesScreen(
+    store: SettingsStore,
+    settings: Settings,
+    account: CloudAccount?,
+    cloud: CloudState?,
+    updates: Updates,
+) {
     val colors = MaterialTheme.colorScheme
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
 
@@ -115,6 +123,8 @@ fun AjustesScreen(store: SettingsStore, settings: Settings, account: CloudAccoun
             }
             Spacer(Modifier.height(16.dp))
             ReminderPanel(settings.reminder, store::setReminder)
+            Spacer(Modifier.height(16.dp))
+            UpdatePanel(updates)
             Spacer(Modifier.height(24.dp))
         }
     }

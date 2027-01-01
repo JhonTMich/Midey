@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midey.app.data.CloudAccount
 import com.midey.app.data.SettingsStore
+import com.midey.app.data.Updates
+import com.midey.app.ui.actualizar.UpdateNotice
 import com.midey.app.ui.ajustes.AjustesScreen
 import com.midey.app.ui.cuenta.LoginScreen
 import com.midey.app.ui.registro.EntrySheet
@@ -65,7 +67,14 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: SettingsStore, account: CloudAccount?) {
+fun MideyRoot(
+    registro: RegistroViewModel,
+    turnos: TurnosViewModel,
+    settings: SettingsStore,
+    account: CloudAccount?,
+    updates: Updates,
+) {
+    UpdateNotice(updates)
     val cloud = account?.state?.collectAsStateWithLifecycle()?.value
     if (account != null && cloud != null && cloud.user == null && !cloud.skipped) {
         LoginScreen(account)
@@ -150,7 +159,7 @@ fun MideyRoot(registro: RegistroViewModel, turnos: TurnosViewModel, settings: Se
                                 }
                             }
                             Tab.Turnos -> shifts?.let { TurnosScreen(it, turnos) }
-                            Tab.Ajustes -> AjustesScreen(settings, preferences, account, cloud)
+                            Tab.Ajustes -> AjustesScreen(settings, preferences, account, cloud, updates)
                         }
                     }
                 }

@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseApp
 import com.midey.app.data.CloudAccount
 import com.midey.app.data.MideyDatabase
 import com.midey.app.data.SettingsStore
+import com.midey.app.data.Updates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +17,7 @@ import kotlinx.coroutines.launch
 class MideyApp : Application() {
     val dao by lazy { MideyDatabase.create(this).dao() }
     val settings by lazy { SettingsStore(this) }
+    val updates by lazy { Updates(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** null si la app se compiló sin los datos de Firebase. */

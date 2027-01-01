@@ -12,6 +12,7 @@ App Android para trabajadores de caja: qué días trabajaste, en qué turno y cu
 - **Turnos:** crea los tuyos con nombre, horario y color. Cambiarlos o eliminarlos no altera los días ya registrados.
 - **Recordatorio:** opcional. Avisa al terminar un turno si falta anotar la caja.
 - **Cuenta:** opcional, con usuario y contraseña. Guarda turnos y registros en la nube y los recupera al reinstalar la app o cambiar de teléfono. Cada persona ve solo lo suyo.
+- **Actualizaciones:** al abrirse con internet, busca la última versión publicada en GitHub y ofrece descargarla.
 - **Configuración:** cuenta, tema claro, oscuro o del sistema, moneda y recordatorio. El tema, la moneda y el recordatorio se guardan solo en el teléfono.
 
 Funciona sin cuenta y sin internet. Con cuenta, los cambios hechos sin conexión se suben al recuperarla. Para iniciar o cerrar sesión sí hace falta conexión.
@@ -43,7 +44,9 @@ firebase deploy --project ID_DEL_PROYECTO   # reglas de privacidad y acceso con 
 
 ## Publicar una versión
 
-`./gradlew assembleRelease` firma el APK con la clave descrita en `~/Android/claves/midey.properties` (`storeFile`, `storePassword` y `keyAlias`), o en el archivo que indique `MIDEY_SIGNING_FILE`. Todas las versiones deben usar la misma clave. Sube `versionCode` en cada una.
+`./gradlew assembleRelease` firma el APK con la clave descrita en `~/Android/claves/midey.properties` (`storeFile`, `storePassword` y `keyAlias`), o en el archivo que indique `MIDEY_SIGNING_FILE`. Todas las versiones deben usar la misma clave. Sube `versionCode` y `versionName` en cada una.
+
+Para que la app avise de ella, publícala en GitHub con la etiqueta `vX.Y.Z` y el APK adjunto. Las marcadas como borrador o preliminares no se anuncian.
 
 ## Código
 
